@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier cadran FR255</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: atelier à deux colonnes — la montre (aperçu MIP 260×260) à gauche, l'établi de réglages à droite */
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --fg:#16191d; --muted:#5b636d; --line:#d5dade; --accent:#d2460f; --chip:#e4e8ec;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121417; --panel:#1b1e22; --fg:#e7eaee; --muted:#98a1ab; --line:#2c3137; --accent:#ff7a3d; --chip:#262a30; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121417; --panel:#1b1e22; --fg:#e7eaee; --muted:#98a1ab; --line:#2c3137; --accent:#ff7a3d; --chip:#262a30; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:22px}
+h1{font-family:var(--f-display);font-weight:700;font-size:2.4rem;letter-spacing:.01em;margin:0;text-wrap:balance}
+.meta{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:flex;flex-direction:column;align-items:center;gap:14px}
+@media (max-width:820px){.stage{position:static}}
+.watch{width:100%;max-width:340px;aspect-ratio:1}
+.watch svg{width:100%;height:100%;display:block}
+.stage .cap{font-size:.8rem;color:var(--muted);text-align:center;max-width:34ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:20px;min-width:0}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px;color:var(--muted)}
+.layouts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.layouts button{font:inherit;text-align:left;background:var(--chip);color:var(--fg);border:2px solid transparent;border-radius:8px;padding:9px 10px;cursor:pointer}
+.layouts button b{display:block;font-family:var(--f-display);font-size:1.05rem;font-weight:600}
+.layouts button span{font-size:.75rem;color:var(--muted)}
+.layouts button[aria-pressed="true"]{border-color:var(--accent)}
+.slots{display:flex;flex-direction:column;gap:8px}
+.slot{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
+.slot .n{font-family:var(--f-mono);font-size:.8rem;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fg);color:var(--panel)}
+.slot.hl .n{background:var(--accent)}
+.slot label{font-size:.78rem;color:var(--muted);display:block}
+select{font:inherit;width:100%;padding:7px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:18px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+.toggles button{font:inherit;font-size:.85rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.toggles button[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:var(--f-mono);font-size:.82rem;white-space:pre-wrap;overflow-x:auto;margin:0}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:6px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}
+.toast{font-size:.85rem;color:var(--muted)}
+.note{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.note p{margin:0 0 6px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Atelier cadran FR255</h1>
+    <span class="meta">FORERUNNER 255 MUSIC · MIP 260×260 · 64 COULEURS · FW 29.52</span>
+  </header>
+
+  <div class="grid">
+    <div class="stage">
+      <div class="watch" id="watch" aria-label="Aperçu du cadran"></div>
+      <p class="cap">Aperçu à l'échelle de l'écran 260×260 px. Les valeurs affichées sont des exemples.</p>
+    </div>
+
+    <div class="panel">
+      <section>
+        <h2>Mise en page</h2>
+        <div class="layouts" id="layouts"></div>
+      </section>
+
+      <section>
+        <h2>Données affichées</h2>
+        <div class="slots" id="slots"></div>
+      </section>
+
+      <section class="row">
+        <div>
+          <h2>Couleur d'accent</h2>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div>
+          <h2>Fond</h2>
+          <div class="toggles" id="bgToggle"></div>
+        </div>
+        <div>
+          <h2>Heure</h2>
+          <div class="toggles" id="timeToggle"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Récapitulatif à reproduire</h2>
+        <pre class="recap" id="recap"></pre>
+        <div class="actions">
+          <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
+          <button class="btn ghost" id="reset" type="button">Réinitialiser</button>
+          <span class="toast" id="toast" role="status"></span>
+        </div>
+      </section>
+
+      <div class="note">
+        <p>Sur la montre : maintiens <b>HAUT (MENU)</b> › <b>Cadran de montre</b> › choisis le cadran › <b>Personnaliser</b>, puis règle la mise en page, les données et la couleur d'accent.</p>
+        <p>Les cadrans Garmin intégrés ont des mises en page fixes, et les données proposées dépendent du cadran choisi et du firmware. Les mises en page ci-dessous sont des gabarits proches de ce qu'offre la montre, pas des copies exactes. Pour placer librement chaque donnée, il faut un cadran Connect IQ configurable.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELDS = [
+  {id:'bb',    l:'Body Battery',            a:'BB',   v:'72',     u:'',     p:.72},
+  {id:'steps', l:'Pas',                     a:'PAS',  v:'8 412',  u:'',     p:.84},
+  {id:'hr',    l:'Fréquence cardiaque',     a:'FC',   v:'54',     u:'bpm'},
+  {id:'stress',l:'Stress',                  a:'STR',  v:'23',     u:'',     p:.23},
+  {id:'bat',   l:'Batterie de la montre',   a:'BAT',  v:'61',     u:'%',    p:.61},
+  {id:'cal',   l:'Calories',                a:'KCAL', v:'1 870',  u:'',     p:.70},
+  {id:'int',   l:'Minutes intensives',      a:'MIN',  v:'95',     u:'',     p:.63},
+  {id:'floors',l:'Étages montés',           a:'ÉTG',  v:'7',      u:'',     p:.70},
+  {id:'dist',  l:'Distance du jour',        a:'KM',   v:'6,4',    u:'km'},
+  {id:'date',  l:'Date',                    a:'',     v:'SAM 12', u:''},
+  {id:'weather',l:'Météo',                  a:'MÉT',  v:'7°',     u:'C'},
+  {id:'sun',   l:'Lever / coucher du soleil',a:'SOL', v:'17:02',  u:''},
+  {id:'alt',   l:'Altitude',                a:'ALT',  v:'48',     u:'m'},
+  {id:'baro',  l:'Baromètre',               a:'hPa',  v:'1 016',  u:''},
+  {id:'spo2',  l:'Oxymètre de pouls',       a:'SpO₂', v:'96',     u:'%',    p:.96},
+  {id:'resp',  l:'Respiration',             a:'RESP', v:'14',     u:'rpm'},
+  {id:'hrv',   l:'Statut VFC',              a:'VFC',  v:'62',     u:'ms'},
+  {id:'vo2',   l:'VO2 max',                 a:'VO2',  v:'52',     u:''},
+  {id:'recov', l:'Temps de récupération',   a:'RÉC',  v:'18',     u:'h'},
+  {id:'notif', l:'Notifications',           a:'NOT',  v:'3',      u:''},
+  {id:'cal_ev',l:'Prochain événement',      a:'AGD',  v:'18:30',  u:''},
+  {id:'tz2',   l:'Second fuseau horaire',   a:'NYC',  v:'05:42',  u:''},
+  {id:'sec',   l:'Secondes',                a:'SEC',  v:'37',     u:''},
+  {id:'none',  l:'— Aucune donnée —',       a:'',     v:'',       u:''}
+];
+const F = Object.fromEntries(FIELDS.map(f=>[f.id,f]));
+
+/* kind: value = icône + valeur ; arc = jauge sur le bord (données en % seulement) */
+const LAYOUTS = [
+  {id:'essentiel', n:'Essentiel', d:'3 données', mode:'digital', time:{y:148,s:86},
+   slots:[{k:'value',x:130,y:66,pos:'haut'},{k:'value',x:84,y:206,pos:'bas gauche'},{k:'value',x:176,y:206,pos:'bas droite'}],
+   def:['date','bb','hr']},
+  {id:'jauges', n:'Jauges', d:'2 arcs + 2 données', mode:'digital', time:{y:146,s:62},
+   slots:[{k:'arc',side:'L',pos:'arc gauche'},{k:'arc',side:'R',pos:'arc droit'},{k:'value',x:130,y:68,pos:'haut'},{k:'value',x:130,y:204,pos:'bas'}],
+   def:['bb','steps','date','hr']},
+  {id:'grille', n:'Grille', d:'4 données', mode:'digital', time:{y:112,s:72},
+   slots:[{k:'value',x:88,y:160,pos:'milieu gauche'},{k:'value',x:172,y:160,pos:'milieu droite'},{k:'value',x:88,y:208,pos:'bas gauche'},{k:'value',x:172,y:208,pos:'bas droite'}],
+   def:['bb','hr','steps','weather']},
+  {id:'grillejauges', n:'Grille + jauges', d:'2 arcs + 4 données', mode:'digital', time:{y:110,s:62},
+   slots:[{k:'arc',side:'L',pos:'arc gauche'},{k:'arc',side:'R',pos:'arc droit'},{k:'value',x:92,y:162,pos:'milieu gauche'},{k:'value',x:168,y:162,pos:'milieu droite'},{k:'value',x:92,y:208,pos:'bas gauche'},{k:'value',x:168,y:208,pos:'bas droite'},{k:'value',x:130,y:64,pos:'au-dessus de l\'heure'}],
+   battery:true, def:['bb','steps','hr','stress','cal','weather','date']},
+  {id:'epure', n:'Épuré', d:'1 donnée', mode:'digital', time:{y:150,s:104},
+   slots:[{k:'value',x:130,y:204,pos:'bas'}],
+   def:['date']},
+  {id:'analog', n:'Analogique', d:'4 données', mode:'analog',
+   slots:[{k:'value',x:130,y:84,pos:'haut'},{k:'value',x:72,y:136,pos:'gauche'},{k:'value',x:188,y:136,pos:'droite'},{k:'value',x:130,y:190,pos:'bas'}],
+   def:['date','bb','hr','steps']},
+  {id:'analogarc', n:'Analog. jauge', d:'1 arc + 2 données', mode:'analog',
+   slots:[{k:'arc',side:'B',pos:'arc bas'},{k:'value',x:130,y:84,pos:'haut'},{k:'value',x:130,y:186,pos:'bas'}],
+   def:['bat','date','bb']}
+];
+const L = Object.fromEntries(LAYOUTS.map(l=>[l.id,l]));
+
+/* Palette MIP : chaque canal ∈ {00,55,AA,FF} */
+const ACCENTS = [
+  ['#FF5500','Orange'],['#FFAA00','Ambre'],['#FFFF00','Jaune'],['#55FF00','Vert'],
+  ['#00FFAA','Menthe'],['#00AAFF','Bleu'],['#5555FF','Indigo'],['#AA55FF','Violet'],
+  ['#FF0055','Framboise'],['#FF0000','Rouge'],['#FFFFFF','Blanc']
+];
+
+/* Fonds saisonniers — couleurs de la palette MIP uniquement */
+function rng(seed){ return ()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; }; }
+function seasonAuto(d=new Date()){
+  const k=(d.getMonth()+1)*100+d.getDate();
+  if(k>=1201||k<=106) return 'noel';
+  if(k<320) return 'hiver'; if(k<621) return 'printemps'; if(k<923) return 'ete'; return 'automne';
+}
+function flake(x,y,r,c){ let o=''; for(let a=0;a<180;a+=60){ const [x0,y0]=polar(x,y,r,a),[x1,y1]=polar(x,y,r,a+180); o+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/>`; } return o; }
+function snow(n,seed,c){ const r=rng(seed); let o=''; for(let i=0;i<n;i++){ const x=10+r()*240, y=8+r()*220, z=2+r()*3; o+= z>3.6 ? flake(x,y,z,c) : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(z/2.4).toFixed(1)}" fill="${c}"/>`; } return o; }
+/* Fond noir uni : seul le symbole de la saison est dessiné, en couleurs franches */
+const SEASONS = {
+  noel:{n:'Noël', bg:'#000000', deco:(lay)=>{
+    if(lay.slots.some(x=>x.side==='B')) return '';
+    return `<rect x="127" y="243" width="6" height="7" fill="#AA5500"/>
+        <polygon points="130,218 116,234 144,234" fill="#55FF55"/>
+        <polygon points="130,226 112,246 148,246" fill="#00AA00"/>
+        <polygon points="130,212.5 131.8,216.5 136,216.8 132.8,219.4 133.8,223.5 130,221.3 126.2,223.5 127.2,219.4 124,216.8 128.2,216.5" fill="#FFFF00"/>
+        <circle cx="124" cy="240" r="1.8" fill="#FF0000"/><circle cx="137" cy="236" r="1.8" fill="#FFFF00"/><circle cx="131" cy="229" r="1.8" fill="#FF0000"/>`; }},
+  hiver:{n:'Hiver', bg:'#000000', deco:(lay)=>{
+    if(lay.slots.some(x=>x.side==='B')) return '';
+    /* skieur sur un trait de piste */
+    return `<line x1="136" y1="247" x2="170" y2="254" stroke="#FFFFFF" stroke-width="1.2"/>
+      <line x1="141" y1="244.5" x2="165" y2="249.5" stroke="#FF5500" stroke-width="2" stroke-linecap="round"/>
+      <line x1="146" y1="233" x2="141" y2="247" stroke="#AAAAAA" stroke-width="1.2"/>
+      <line x1="156" y1="233" x2="151" y2="248" stroke="#AAAAAA" stroke-width="1.2"/>
+      <polyline points="150,246 147,240 152,236" stroke="#5555FF" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="155,247 153,241 152,236" stroke="#5555FF" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      <line x1="152" y1="236" x2="155" y2="228" stroke="#FF0000" stroke-width="4.5" stroke-linecap="round"/>
+      <polyline points="154,230 151,234 146,233" stroke="#FF0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <polyline points="155,230 158,234 156,233" stroke="#FF0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="157" cy="224.5" r="3" fill="#FFAAAA"/>
+      <path d="M154 224 A3 3 0 0 1 160 224 Z" fill="#FFFF00"/>`; }},
+  printemps:{n:'Printemps', bg:'#000000', deco:(lay)=>{
+    const flower=(x,y,r,pc,cc)=>{ let o=''; for(let a=0;a<360;a+=72){ const [px,py]=polar(x,y,r*0.85,a); o+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(r*0.62).toFixed(1)}" fill="${pc}"/>`; } return o+`<circle cx="${x}" cy="${y}" r="${(r*0.5).toFixed(1)}" fill="${cc}"/>`; };
+    let o = '';
+    if(lay.slots.some(x=>x.side==='B')){
+      [[34,96],[226,96]].forEach(([x,y],i)=>{ o+=`<path d="M${x} ${y+28} Q${x+(i?-4:4)} ${y+14} ${x} ${y}" stroke="#00AA00" stroke-width="2" fill="none"/>`+flower(x,y,7,i?'#FFAAFF':'#FFFF55','#FFAA00'); });
+      return o;
+    }
+    const heads=[[112,228,7,'#FFAAFF'],[122,219,8,'#FFFFFF'],[138,219,8,'#FF55AA'],[148,229,7,'#FFFF55'],[130,232,6,'#AA55FF']];
+    heads.forEach(([x,y])=>{ o+=`<path d="M130 252 Q${(130+(x-130)*0.3).toFixed(1)} ${(y+14).toFixed(1)} ${x} ${y}" stroke="#00AA00" stroke-width="2" fill="none"/>`; });
+    o+=`<ellipse cx="117" cy="238" rx="5" ry="2.4" transform="rotate(-35 117 238)" fill="#55FF55"/><ellipse cx="143" cy="238" rx="5" ry="2.4" transform="rotate(35 143 238)" fill="#55FF55"/>`;
+    heads.forEach(([x,y,r,c])=>{ o+=flower(x,y,r,c,'#FFAA00'); });
+    o+=`<path d="M124 244 L130 247 L136 244 L136 250 L130 247 L124 250Z" fill="#FF0055"/>`;
+    return o; }},
+  ete:{n:'Été', bg:'#000000', deco:()=>{ let o=''; for(let a=0;a<360;a+=30){ const [x0,y0]=polar(228,34,34,a),[x1,y1]=polar(228,34,46,a); o+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#FFAA00" stroke-width="3" stroke-linecap="round"/>`; } return o+`<circle cx="228" cy="34" r="28" fill="#FFAA00"/>`; }},
+  automne:{n:'Automne', bg:'#000000', deco:(lay)=>{
+    if(lay.slots.some(x=>x.side==='B')) return '';
+    const leaf=(x,y,a,c)=>`<path d="M${x} ${y-4.5} Q${x+4.5} ${y} ${x} ${y+4.5} Q${x-4.5} ${y} ${x} ${y-4.5}Z" transform="rotate(${a} ${x} ${y})" fill="${c}"/>`;
+    let o = `<path d="M126 251 L128 226 L132 226 L134 251Z" fill="#AA5500"/>`;
+    const br=[[130,236,116,222],[130,231,145,218],[130,227,124,212],[130,227,137,210],[121,226,113,216],[140,223,150,213]];
+    br.forEach(([a,b,c,d])=>o+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#AA5500" stroke-width="2" stroke-linecap="round"/>`);
+    [[116,221,30,'#FF5500'],[124,211,-20,'#FFAA00'],[150,212,50,'#FF5500'],[137,209,0,'#AAAA00'],
+     [104,228,60,'#FFAA00'],[158,226,-40,'#FF5500'],[163,238,80,'#AAAA00'],[99,240,-15,'#FF5500'],[146,232,25,'#FFAA00']].forEach(([x,y,a,c])=>o+=leaf(x,y,a,c));
+    return o; }}
+};
+const curSeason = ()=> st.season && st.season!=='auto' && SEASONS[st.season] ? st.season : seasonAuto();
+
+const KEY='fr255-cadran-v1';
+const defaults = ()=>({layout:'essentiel', fields:{}, accent:'#FF5500', bg:'black', season:'auto', h24:true});
+let st = defaults();
+try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&L[s.layout]) st={...st,...s}; }catch(e){}
+const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){} };
+
+const fieldsFor = lid => { const lay=L[lid]; if(!st.fields[lid]) st.fields[lid]=[...lay.def]; const a=st.fields[lid]; lay.def.forEach((d,i)=>{ if(!F[a[i]]) a[i]=d; }); return a; };
+let hl = -1;
+
+const NS='http://www.w3.org/2000/svg';
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function polar(cx,cy,r,deg){ const a=(deg-90)*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+function arcPath(r,a0,a1){ const [x0,y0]=polar(130,130,r,a0),[x1,y1]=polar(130,130,r,a1); const large=Math.abs(a1-a0)>180?1:0; const sweep=a1>a0?1:0; return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+
+function render(){
+  const lay=L[st.layout], sel=fieldsFor(st.layout);
+  const light = st.bg==='white', seas = st.bg==='season' ? SEASONS[curSeason()] : null;
+  const fg = light ? '#000000' : '#FFFFFF';
+  const dim = light ? '#555555' : '#AAAAAA';
+  const track = light ? '#AAAAAA' : '#555555';
+  const bg = seas ? seas.bg : light ? '#FFFFFF' : '#000000';
+  const deco = seas ? seas.deco(lay) : '';
+  const now=new Date();
+  let h=now.getHours(), m=now.getMinutes();
+  let hh = st.h24 ? String(h).padStart(2,'0') : String(((h+11)%12)+1);
+  const time = `${hh}:${String(m).padStart(2,'0')}`;
+  let out = `<svg viewBox="-12 -12 284 284" xmlns="${NS}" role="img" aria-label="Cadran ${esc(lay.n)}">
+    <defs><clipPath id="c"><circle cx="130" cy="130" r="130"/></clipPath></defs>
+    <circle cx="130" cy="130" r="141" fill="#2a2d31"/>
+    <circle cx="130" cy="130" r="136" fill="#3b3f44"/>
+    <g clip-path="url(#c)"><rect x="0" y="0" width="260" height="260" fill="${bg}"/>${deco}`;
+
+  if(lay.mode==='digital'){
+    out += `<text x="130" y="${lay.time.y}" text-anchor="middle" dominant-baseline="middle" fill="${fg}" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="${lay.time.s}" style="font-variant-numeric:tabular-nums">${time}</text>`;
+    if(!st.h24) out += `<text x="${130+lay.time.s*1.05}" y="${lay.time.y-lay.time.s*0.25}" fill="${st.accent}" font-family="Barlow Condensed, sans-serif" font-size="14" font-weight="600" text-anchor="middle">${h<12?'AM':'PM'}</text>`;
+  } else {
+    const gap=lay.slots.some(x=>x.side==='B');
+    for(let i=0;i<60;i++){ if(gap&&i*6>=120&&i*6<=240) continue; const big=i%5===0; const [x0,y0]=polar(130,130,big?112:120,i*6),[x1,y1]=polar(130,130,128,i*6);
+      out+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${big?fg:track}" stroke-width="${big?4:1.5}"/>`; }
+  }
+
+  lay.slots.forEach((s,i)=>{
+    const f=F[sel[i]]||F.none; const mark = i===hl;
+    if(s.k==='arc'){
+      const [a0,a1] = s.side==='L'?[215,325]: s.side==='R'?[145,35]: s.side==='T'?[330,390]:[235,125];
+      const r = 118, p = f.p ?? 0;
+      out += `<path d="${arcPath(r,a0,a1)}" stroke="${track}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+      if(f.id!=='none') out += `<path d="${arcPath(r,a0,a0+(a1-a0)*p)}" stroke="${st.accent}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+      if(s.side==='T'){ if(f.id!=='none') out += `<text x="130" y="42" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-size="13" font-weight="600"><tspan fill="${st.accent}">${esc(f.a)}</tspan><tspan fill="${fg}"> ${esc(f.v)}${esc(f.u)}</tspan></text>`; if(mark) out += `<path d="${arcPath(r,a0,a1)}" stroke="${st.accent}" stroke-width="15" fill="none" stroke-linecap="round" opacity=".35"/>`; return; }
+      const [lx,ly] = s.side==='L'?[38,130]: s.side==='R'?[222,130]:[130,226];
+      if(f.id!=='none') out += `<text x="${lx}" y="${ly-8}" text-anchor="middle" fill="${st.accent}" font-family="Barlow Condensed, sans-serif" font-size="12" font-weight="600">${esc(f.a)}</text>
+        <text x="${lx}" y="${ly+9}" text-anchor="middle" fill="${fg}" font-family="Barlow Condensed, sans-serif" font-size="17" font-weight="600">${esc(f.v)}</text>`;
+      if(mark){ out += `<path d="${arcPath(r,a0,a1)}" stroke="${st.accent}" stroke-width="15" fill="none" stroke-linecap="round" opacity=".35"/>`; }
+    } else {
+      if(mark) out += `<rect x="${s.x-38}" y="${s.y-22}" width="76" height="42" rx="8" fill="none" stroke="${st.accent}" stroke-width="2" stroke-dasharray="4 3"/>`;
+      if(f.id==='none'){ out += `<text x="${s.x}" y="${s.y+4}" text-anchor="middle" fill="${track}" font-family="Barlow Condensed, sans-serif" font-size="14">—</text>`; return; }
+      if(f.a) out += `<text x="${s.x}" y="${s.y-7}" text-anchor="middle" fill="${st.accent}" font-family="Barlow Condensed, sans-serif" font-size="12" font-weight="600" letter-spacing=".5">${esc(f.a)}</text>`;
+      out += `<text x="${s.x}" y="${s.y+(f.a?12:4)}" text-anchor="middle" fill="${f.a?fg:dim}" font-family="Barlow Condensed, sans-serif" font-size="${f.a?20:19}" font-weight="600" style="font-variant-numeric:tabular-nums">${esc(f.v)}${f.u?`<tspan font-size="12" fill="${dim}"> ${esc(f.u)}</tspan>`:''}</text>`;
+    }
+  });
+
+  if(lay.battery){
+    /* icône batterie : 4 segments, un par tranche de 25 % */
+    const lvl=F.bat.p, n=Math.ceil(lvl*4-1e-9), col = lvl<=0.15 ? '#FF0000' : st.accent;
+    out += `<rect x="114" y="26" width="30" height="13" rx="2" fill="none" stroke="${fg}" stroke-width="1.6"/><rect x="144.5" y="29.5" width="2.5" height="6" fill="${fg}"/>`;
+    for(let i=0;i<4;i++) out += `<rect x="${116.5+i*6.6}" y="28.5" width="5.4" height="8" fill="${i<n?col:track}"/>`;
+  }
+  if(lay.mode==='analog'){
+    const s=now.getSeconds();
+    const ha=(h%12)*30+m*0.5, ma=m*6+s*0.1;
+    const [hx,hy]=polar(130,130,62,ha),[mx,my]=polar(130,130,98,ma);
+    out+=`<line x1="130" y1="130" x2="${hx}" y2="${hy}" stroke="${fg}" stroke-width="8" stroke-linecap="round"/>
+      <line x1="130" y1="130" x2="${mx}" y2="${my}" stroke="${fg}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="130" cy="130" r="7" fill="${st.accent}"/>`;
+  }
+  out += `</g>`;
+  /* boutons physiques FR255 : 3 à gauche, 2 à droite */
+  const btn=(deg)=>{const [x,y]=polar(130,130,141,deg);return `<circle cx="${x}" cy="${y}" r="5" fill="#55595e"/>`;};
+  out += btn(300)+btn(240)+btn(210)+btn(60)+btn(120);
+  out += `</svg>`;
+  document.getElementById('watch').innerHTML = out;
+}
+
+function buildControls(){
+  const lb=document.getElementById('layouts');
+  lb.innerHTML = LAYOUTS.map(l=>`<button type="button" id="lay-${l.id}" data-id="${l.id}" aria-pressed="${l.id===st.layout}"><b>${l.n}</b><span>${l.d} · ${l.mode==='digital'?'numérique':'analogique'}</span></button>`).join('');
+  lb.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.layout=b.dataset.id; save(); buildControls(); update();};
+
+  const lay=L[st.layout], sel=fieldsFor(st.layout);
+  const sl=document.getElementById('slots');
+  sl.innerHTML = lay.slots.map((s,i)=>{
+    const opts = FIELDS.filter(f=> s.k!=='arc' || f.p!=null || f.id==='none')
+      .map(f=>`<option value="${f.id}" ${f.id===sel[i]?'selected':''}>${esc(f.l)}</option>`).join('');
+    return `<div class="slot" data-i="${i}"><span class="n">${i+1}</span><div><label for="slot-${i}">Emplacement ${i+1} · ${s.pos}${s.k==='arc'?' (jauge, données en %)':''}</label><select id="slot-${i}" data-i="${i}">${opts}</select></div></div>`;
+  }).join('');
+  sl.querySelectorAll('select').forEach(el=>{
+    el.onchange=()=>{ sel[+el.dataset.i]=el.value; save(); update(); };
+    el.onfocus=()=>{ hl=+el.dataset.i; markSlot(); render(); };
+    el.onblur=()=>{ hl=-1; markSlot(); render(); };
+  });
+  sl.querySelectorAll('.slot').forEach(el=>{
+    el.onmouseenter=()=>{ hl=+el.dataset.i; markSlot(); render(); };
+    el.onmouseleave=()=>{ if(!el.contains(document.activeElement)){ hl=-1; markSlot(); render(); } };
+  });
+
+  const sw=document.getElementById('swatches');
+  sw.innerHTML = ACCENTS.map(([c,n])=>`<button type="button" class="sw" id="sw-${n}" title="${n}" aria-label="${n}" aria-pressed="${c===st.accent}" data-c="${c}" style="background:${c}"></button>`).join('');
+  sw.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.accent=b.dataset.c; save(); buildControls(); update();};
+
+  const bt=document.getElementById('bgToggle');
+  bt.innerHTML=[['black','Noir'],['white','Blanc'],['season','Saison']].map(([v,n])=>`<button type="button" id="bg-${v}" data-v="${v}" aria-pressed="${st.bg===v}">${n}</button>`).join('')
+    + (st.bg==='season' ? `<select id="seasonSel" aria-label="Thème de saison" style="width:auto">${[['auto',`Auto (${SEASONS[seasonAuto()].n})`],...Object.entries(SEASONS).map(([k,v])=>[k,v.n])].map(([k,n])=>`<option value="${k}" ${(st.season||'auto')===k?'selected':''}>${n}</option>`).join('')}</select>` : '');
+  const ss=document.getElementById('seasonSel'); if(ss) ss.onchange=()=>{ st.season=ss.value; save(); update(); };
+  bt.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.bg=b.dataset.v; save(); buildControls(); update();};
+
+  const tt=document.getElementById('timeToggle');
+  tt.innerHTML=[[true,'24 h'],[false,'12 h']].map(([v,n])=>`<button type="button" id="t-${n.replace(' ','')}" data-v="${v}" aria-pressed="${st.h24===v}">${n}</button>`).join('');
+  tt.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.h24=b.dataset.v==='true'; save(); buildControls(); update();};
+}
+function markSlot(){ document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('hl', +el.dataset.i===hl)); }
+
+function recapText(){
+  const lay=L[st.layout], sel=fieldsFor(st.layout);
+  const name = ACCENTS.find(a=>a[0]===st.accent)?.[1]||st.accent;
+  const lines = [
+    `Cadran      : ${lay.n} (${lay.mode==='digital'?'numérique':'analogique'})`,
+    `Accent      : ${name} ${st.accent}`,
+    `Fond        : ${st.bg==='season'?`saisonnier — ${SEASONS[curSeason()].n}${(st.season||'auto')==='auto'?' (auto)':''}`:st.bg==='black'?'noir':'blanc'}`,
+    `Heure       : ${st.h24?'24 h':'12 h'}`,
+    ``,
+    ...lay.slots.map((s,i)=>`Données ${i+1}   : ${(F[sel[i]]||F.none).l}  [${s.pos}]`)
+  ];
+  return lines.join('\n');
+}
+function update(){ document.getElementById('recap').textContent=recapText(); render(); }
+
+document.getElementById('copy').onclick=async()=>{
+  const t=document.getElementById('toast');
+  try{ await navigator.clipboard.writeText(recapText()); t.textContent='Récapitulatif copié.'; }
+  catch(e){ const r=document.createRange(); r.selectNodeContents(document.getElementById('recap')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); t.textContent='Copie bloquée : le texte est sélectionné, fais Ctrl+C.'; }
+  setTimeout(()=>t.textContent='',3500);
+};
+document.getElementById('reset').onclick=()=>{ st=defaults(); save(); buildControls(); update(); };
+
+buildControls(); update();
+setInterval(render, 15000);
+</script>
+
+</body>
+</html>

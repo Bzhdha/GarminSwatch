@@ -1,4 +1,4 @@
-name: Build Watch Face
+name: Build Grille Jauges Saison
 
 on:
   push:
@@ -101,7 +101,7 @@ jobs:
         run: |
           mkdir -p bin
           monkeyc \
-            -o "bin/GarminSwatch-${{ matrix.device }}.prg" \
+            -o "bin/GrilleJauges-${{ matrix.device }}.prg" \
             -f monkey.jungle \
             -y /tmp/developer_key.der \
             -d ${{ matrix.device }} \
@@ -111,8 +111,8 @@ jobs:
       - name: Upload PRG
         uses: actions/upload-artifact@v4
         with:
-          name: GarminSwatch-${{ matrix.device }}-${{ github.sha }}
-          path: bin/GarminSwatch-${{ matrix.device }}.prg
+          name: GrilleJauges-${{ matrix.device }}-${{ github.sha }}
+          path: bin/GrilleJauges-${{ matrix.device }}.prg
           retention-days: 30
 
   # ── Release automatique sur tag v* ────────────────────────────────────────

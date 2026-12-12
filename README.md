@@ -1,0 +1,194 @@
+# Grille Jauges Saison
+
+Cadran Connect IQ pour **Garmin Forerunner 255 Music** (et Forerunner 255), réglable directement sur la montre :
+7 écrans, 38 données au choix, couleurs d'accent et de jauges, petit symbole de saison, prévision barométrique.
+
+Le dépôt contient aussi un **configurateur** web (`configurateur/index.html`) pour essayer une mise en page avant de la régler sur la montre.
+
+> Ce dépôt contenait auparavant le cadran « Swatch ». Son code reste disponible dans l'historique Git (commit `e7ae25a` et antérieurs).
+
+---
+
+## Ce que fait le cadran
+
+### Écrans
+
+| Écran | Emplacements réglables |
+|---|---|
+| **Grille + jauges** (par défaut) | arc gauche, arc droit, au-dessus de l'heure, 4 cases |
+| Essentiel | haut, bas gauche, bas droite |
+| Jauges | arc gauche, arc droit, haut, bas |
+| Grille | 4 cases |
+| Épuré | bas |
+| Analogique | haut, gauche, droite, bas |
+| Analog. jauge | arc bas, haut, bas |
+
+Tous les écrans affichent en haut une **icône de batterie à 4 segments** (un segment par tranche de 25 %, rouge sous 15 %).
+
+Les emplacements sont partagés entre écrans : la donnée choisie pour « bas gauche » de Grille + jauges est aussi le « bas » de Jauges et d'Épuré.
+
+### Données disponibles
+
+| Catégorie | Données |
+|---|---|
+| Santé | Body Battery, fréquence cardiaque, stress, oxymètre (SpO₂), respiration, score de sommeil |
+| Activité du jour | pas, calories, minutes intensives, étages montés / descendus, distance, dénivelé + / −, barre d'inactivité |
+| Entraînement | temps de récupération, VO2 max, statut d'entraînement, prédictions 5 km / 10 km / semi / marathon, distance course et vélo de la semaine |
+| Environnement | météo actuelle, météo de demain, mini / maxi du jour, lever / coucher du soleil, altitude, pression au niveau de la mer, tendance de pression sur 3 h, **prévision barométrique** |
+| Divers | date, notifications, prochain événement d'agenda, mode nuit, batterie de la montre |
+
+Les arcs n'acceptent que les données exprimables en pourcentage : Body Battery, pas (objectif), stress, batterie, minutes intensives (objectif hebdo), étages (objectif), oxymètre, score de sommeil, barre d'inactivité.
+
+### Prévision barométrique
+
+Méthode **Zambretti** : tendance de pression sur 3 h (corrigée du dénivelé, ≈ 0,12 hPa par mètre), pression au niveau de la mer et saison donnent un pronostic court : Beau, Nuageux, Variable, Mieux, Se gâte, Averses, Pluie, Tempête.
+
+- Affiche `--` pendant une activité chronométrée, avec moins de 2 h d'historique, ou si le dénivelé dépasse 150 m sur 3 h.
+- **Alerte orage** : le texte passe en rouge si la pression chute de plus de 4 hPa en 3 h.
+- Indication locale à environ 12 h, utile sans téléphone ; elle ne remplace pas une vraie prévision météo.
+
+### Symbole de saison
+
+Fond noir uni (couleurs plus franches) avec un petit dessin en bas, choisi selon la date :
+
+| Période | Symbole |
+|---|---|
+| 1ᵉʳ décembre – 6 janvier | sapin de Noël |
+| 7 janvier – 19 mars | skieur |
+| 20 mars – 20 juin | bouquet de fleurs |
+| 21 juin – 22 septembre | soleil |
+| 23 septembre – 30 novembre | arbre qui perd ses feuilles |
+
+Désactivable dans les réglages. Non dessiné sur l'écran Analog. jauge (la jauge occupe le bas).
+
+### Réglages sur la montre
+
+Maintenir **HAUT (MENU)** › **Cadran de montre** › **Grille Jauges Saison** › **Personnaliser** :
+
+- **Écran** : choix parmi les 7 mises en page (le menu se reconstruit avec les emplacements de l'écran choisi) ;
+- un réglage par **emplacement** ;
+- **Couleur d'accent** (libellés, centre des aiguilles) et **Couleur des jauges** (arcs, batterie) : 9 couleurs de la palette de l'écran MIP ;
+- **Symbole de saison** : activé / désactivé ;
+- **Diagnostic** : liste toutes les données que la montre expose aux cadrans, avec leur valeur du moment.
+
+Les réglages sont enregistrés sur la montre. Un cadran installé à la main (hors Connect IQ Store) ne peut pas être réglé depuis l'application Garmin Connect.
+
+---
+
+## Prérequis
+
+| Outil | Version testée | Rôle |
+|---|---|---|
+| Linux (Ubuntu) | 26.04 | poste de développement |
+| Java (OpenJDK) | 25 | requis par le compilateur `monkeyc` |
+| SDK Connect IQ | 9.3.0 | compilateur et bibliothèques |
+| Fichiers d'appareil | `fr255m` (et/ou `fr255`) | définition de la montre pour la compilation |
+| Compte Garmin | — | nécessaire pour télécharger les fichiers d'appareil |
+| `openssl` | — | génération de la clé de signature |
+| GNOME / `gio` | — | copie sur la montre en MTP |
+
+### 1. SDK Connect IQ
+
+Le SDK se télécharge sans compte depuis la liste publique de Garmin :
+
+```bash
+curl -s https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
+  | python3 -c "import sys,json; d=json.load(sys.stdin)[-1]; print(d['version'], d['linux'])"
+mkdir -p ~/.Garmin/ConnectIQ/Sdks && cd ~/.Garmin/ConnectIQ/Sdks
+curl -O https://developer.garmin.com/downloads/connect-iq/sdks/<fichier-linux>.zip
+unzip <fichier-linux>.zip -d connectiq-sdk-lin-<version>
+chmod +x connectiq-sdk-lin-<version>/bin/*
+```
+
+### 2. Fichiers d'appareil (Forerunner 255 Music)
+
+Ils exigent une connexion Garmin : utiliser le **SDK Manager** officiel
+([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)), se connecter, puis dans **Devices** télécharger **Forerunner 255 Music**. Ils arrivent dans `~/.Garmin/ConnectIQ/Devices/fr255m/`.
+
+> **Ubuntu 24.04 et plus** : les anciennes versions du SDK Manager réclament `libwebkit2gtk-4.0`, qui n'existe plus.
+> Les versions récentes (novembre 2026 et après) utilisent `libwebkit2gtk-4.1`, présente sur le système.
+> Si l'ancienne version propose de se mettre à jour puis se ferme sans s'installer, décompresser à la main
+> l'archive téléchargée dans `new/connectiq-sdk-manager-linux.zip` par-dessus le dossier du SDK Manager.
+
+Le simulateur du SDK 9.3.0 dépend encore de `libwebkit2gtk-4.0` : il ne démarre pas sur Ubuntu 26.04. Les tests se font donc directement sur la montre.
+
+### 3. Clé de signature
+
+`scripts/build.sh` crée `developer_key.der` au premier lancement s'il est absent. Ce fichier est **privé** et exclu du dépôt (`.gitignore`). Garder la même clé d'une compilation à l'autre : la montre conserve ainsi les réglages du cadran lors des mises à jour.
+
+---
+
+## Compiler et installer
+
+```bash
+scripts/build.sh            # compile pour fr255m → bin/GrilleJauges-fr255m.prg
+scripts/build.sh fr255      # variante Forerunner 255 (sans Music)
+scripts/install.sh          # copie sur la montre branchée en USB
+```
+
+Puis **débrancher la montre** : elle installe le cadran à la sortie du mode USB. Le choisir ensuite dans **Cadran de montre**.
+
+Équivalent sans les scripts :
+
+```bash
+monkeyc -d fr255m -f monkey.jungle -y developer_key.der -o bin/GrilleJauges-fr255m.prg
+gio copy bin/GrilleJauges-fr255m.prg "/run/user/$(id -u)/gvfs/mtp:host=091e_<id>/Internal Storage/GARMIN/Apps/GrilleJauges.prg"
+```
+
+**Désinstaller** : supprimer `GARMIN/Apps/GrilleJauges.prg` montre branchée, ou retirer le cadran depuis le menu **Cadran de montre**.
+
+**En cas de plantage** (écran « IQ! » sur la montre) : le journal est dans `GARMIN/Apps/LOGS/` (`CIQ_LOG.YML` / `.BAK`).
+
+---
+
+## Configurateur web
+
+`configurateur/index.html` est une page autonome (aucune installation) : ouvrir le fichier dans un navigateur.
+
+- aperçu rond 260×260 px à l'heure courante ;
+- les 7 écrans, les données par emplacement, la couleur d'accent, fond noir / blanc / saisonnier, 12 h / 24 h ;
+- récapitulatif à copier.
+
+C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose une partie des données du cadran (23 sur 38).
+
+---
+
+## Intégration continue
+
+`.github/workflows/build.yml` compile le cadran pour `fr255` et `fr255m` à chaque push et pull request sur `main`, et publie les `.prg` en artefacts. Un tag `v*` crée une release GitHub avec les fichiers compilés.
+
+Secrets GitHub nécessaires :
+
+| Secret | Contenu |
+|---|---|
+| `GARMIN_USERNAME`, `GARMIN_PASSWORD` | compte Garmin, pour télécharger les fichiers d'appareil |
+| `GARMIN_AGREEMENT_HASH` | hash d'acceptation de la licence du SDK |
+| `GARMIN_DEVELOPER_KEY` | clé de signature en base64 (`base64 -w0 developer_key.der`) ; à défaut, une clé temporaire est générée |
+
+---
+
+## Structure du projet
+
+```
+manifest.xml                    application (watchface), appareils, permissions
+monkey.jungle                   configuration de compilation
+resources/
+  drawables/                    icône du lanceur
+  properties/properties.xml     réglages par défaut (écran, emplacements, couleurs, saison)
+  strings/strings.xml           nom du cadran
+source/
+  CadranApp.mc                  point d'entrée, menu de réglages
+  CadranView.mc                 dessin des écrans, lecture des données, Zambretti, symboles de saison
+  Settings.mc                   catalogue des données, menus de réglage, écran Diagnostic
+configurateur/index.html        configurateur web autonome
+scripts/build.sh                compilation
+scripts/install.sh              copie sur la montre (MTP)
+.github/workflows/build.yml     intégration continue
+```
+
+## Limites connues
+
+- Certaines données dépendent du firmware et peuvent rester à `--` sur la FR255 : l'écran **Diagnostic** indique ce que la montre fournit réellement.
+- Garmin n'expose pas aux cadrans tiers : statut VFC, charge aiguë, conseils d'entraînement, âge physique, seuil lactique.
+- Les tailles des polices « HOT » (écrans Essentiel et Épuré) dépendent de la montre ; l'heure peut frôler les données voisines.
+- Sur un écran MIP, la couleur du fond n'influe pas sensiblement sur l'autonomie.

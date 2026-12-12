@@ -1,0 +1,15 @@
+<properties>
+    <!-- Donnée de chaque emplacement (identifiants : voir Fields dans source/Settings.mc) -->
+    <property id="s0" type="number">1</property>   <!-- arc gauche : Body Battery -->
+    <property id="s1" type="number">2</property>   <!-- arc droit : pas -->
+    <property id="s2" type="number">10</property>  <!-- au-dessus de l'heure : date -->
+    <property id="s3" type="number">3</property>   <!-- grille haut gauche : FC -->
+    <property id="s4" type="number">4</property>   <!-- grille haut droite : stress -->
+    <property id="s5" type="number">16</property>  <!-- grille bas gauche : récupération -->
+    <property id="s6" type="number">11</property>  <!-- grille bas droite : météo -->
+    <property id="s7" type="number">5</property>   <!-- arc bas (écran Analog. jauge) : batterie -->
+    <property id="layout" type="number">0</property>  <!-- 0 = Grille + jauges -->
+    <property id="accent" type="number">0</property>
+    <property id="gauge" type="number">0</property>
+    <property id="season" type="boolean">true</property>
+</properties>

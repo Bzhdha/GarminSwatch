@@ -1,5 +1,7 @@
 # Grille Jauges Saison
 
+*[English version](README.en.md)*
+
 Cadran Connect IQ pour **Garmin Forerunner 255 Music** (et Forerunner 255), réglable directement sur la montre :
 7 écrans, 38 données au choix, couleurs d'accent et de jauges, petit symbole de saison, prévision barométrique.
 
@@ -138,6 +140,8 @@ gio copy bin/GrilleJauges-fr255m.prg "/run/user/$(id -u)/gvfs/mtp:host=091e_<id>
 **Désinstaller** : supprimer `GARMIN/Apps/GrilleJauges.prg` montre branchée, ou retirer le cadran depuis le menu **Cadran de montre**.
 
 **En cas de plantage** (écran « IQ! » sur la montre) : le journal est dans `GARMIN/Apps/LOGS/` (`CIQ_LOG.YML` / `.BAK`).
+
+Les fichiers `.prg` déjà compilés sont joints à chaque [release GitHub](../../releases).
 
 ---
 

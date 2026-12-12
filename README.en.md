@@ -1,0 +1,200 @@
+# Grille Jauges Saison
+
+*[Version française](README.md)*
+
+Connect IQ watch face for the **Garmin Forerunner 255 Music** (and Forerunner 255), configurable directly on the watch:
+7 screens, 38 selectable data fields, accent and gauge colours, a small seasonal symbol, and a barometric forecast.
+
+The repository also includes a web **configurator** (`configurateur/index.html`) to try a layout before setting it up on the watch.
+
+> This repository previously held the "Swatch" watch face. Its code is still available in the Git history (commit `e7ae25a` and earlier).
+
+The watch face itself is in French (data labels, settings menus).
+
+---
+
+## Features
+
+### Screens
+
+| Screen | Configurable slots |
+|---|---|
+| **Grille + jauges** (grid + gauges, default) | left arc, right arc, above the time, 4 cells |
+| Essentiel (essential) | top, bottom left, bottom right |
+| Jauges (gauges) | left arc, right arc, top, bottom |
+| Grille (grid) | 4 cells |
+| Épuré (minimal) | bottom |
+| Analogique (analog) | top, left, right, bottom |
+| Analog. jauge (analog + gauge) | bottom arc, top, bottom |
+
+Every screen shows a **4-segment battery icon** at the top (one segment per 25 %, red below 15 %).
+
+Slots are shared between screens: the field chosen for "bottom left" on Grille + jauges is also the "bottom" field on Jauges and Épuré.
+
+### Available data
+
+| Category | Fields |
+|---|---|
+| Health | Body Battery, heart rate, stress, pulse ox (SpO₂), respiration, sleep score |
+| Today's activity | steps, calories, intensity minutes, floors climbed / descended, distance, ascent / descent, move bar |
+| Training | recovery time, VO2 max, training status, 5 km / 10 km / half / marathon race predictions, weekly run and bike distance |
+| Environment | current weather, tomorrow's weather, today's high / low, sunrise / sunset, altitude, sea-level pressure, 3-hour pressure trend, **barometric forecast** |
+| Other | date, notifications, next calendar event, sleep mode, watch battery |
+
+Arcs only accept fields that can be shown as a percentage: Body Battery, steps (goal), stress, battery, intensity minutes (weekly goal), floors (goal), pulse ox, sleep score, move bar.
+
+### Barometric forecast
+
+**Zambretti** method: the 3-hour pressure trend (corrected for elevation change, about 0.12 hPa per metre), the sea-level pressure and the season give a short outlook: Beau (fair), Nuageux (cloudy), Variable (changeable), Mieux (improving), Se gâte (worsening), Averses (showers), Pluie (rain), Tempête (stormy).
+
+- Shows `--` during a timed activity, with less than 2 hours of history, or when elevation changed by more than 150 m over 3 hours.
+- **Storm alert**: the text turns red when pressure drops by more than 4 hPa in 3 hours.
+- A local outlook for roughly the next 12 hours, useful without a phone; it is not a substitute for a real weather forecast.
+
+### Seasonal symbol
+
+Plain black background (stronger colours) with a small drawing at the bottom, chosen by date:
+
+| Period | Symbol |
+|---|---|
+| 1 December – 6 January | Christmas tree |
+| 7 January – 19 March | skier |
+| 20 March – 20 June | bunch of flowers |
+| 21 June – 22 September | sun |
+| 23 September – 30 November | tree losing its leaves |
+
+Can be turned off in the settings. Not drawn on the Analog. jauge screen (the gauge uses the bottom of the screen).
+
+### Settings on the watch
+
+Hold **UP (MENU)** › **Watch Face** › **Grille Jauges Saison** › **Customize**:
+
+- **Écran** (screen): choose one of the 7 layouts (the menu is rebuilt with the slots of the chosen screen);
+- one entry per **slot**;
+- **Couleur d'accent** (accent colour: labels, centre of the hands) and **Couleur des jauges** (gauge colour: arcs, battery): 9 colours from the MIP display palette;
+- **Symbole de saison** (seasonal symbol): on / off;
+- **Diagnostic**: lists every data source the watch exposes to watch faces, with its current value.
+
+Settings are stored on the watch. A sideloaded watch face (not from the Connect IQ Store) cannot be configured from the Garmin Connect app.
+
+---
+
+## Requirements
+
+| Tool | Tested version | Purpose |
+|---|---|---|
+| Linux (Ubuntu) | 26.04 | development machine |
+| Java (OpenJDK) | 25 | required by the `monkeyc` compiler |
+| Connect IQ SDK | 9.3.0 | compiler and libraries |
+| Device files | `fr255m` (and/or `fr255`) | watch definition for compiling |
+| Garmin account | — | needed to download device files |
+| `openssl` | — | signing key generation |
+| GNOME / `gio` | — | copying to the watch over MTP |
+
+### 1. Connect IQ SDK
+
+The SDK can be downloaded without an account from Garmin's public list:
+
+```bash
+curl -s https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
+  | python3 -c "import sys,json; d=json.load(sys.stdin)[-1]; print(d['version'], d['linux'])"
+mkdir -p ~/.Garmin/ConnectIQ/Sdks && cd ~/.Garmin/ConnectIQ/Sdks
+curl -O https://developer.garmin.com/downloads/connect-iq/sdks/<linux-file>.zip
+unzip <linux-file>.zip -d connectiq-sdk-lin-<version>
+chmod +x connectiq-sdk-lin-<version>/bin/*
+```
+
+### 2. Device files (Forerunner 255 Music)
+
+These require a Garmin login: use the official **SDK Manager**
+([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)), sign in, then download **Forerunner 255 Music** under **Devices**. The files land in `~/.Garmin/ConnectIQ/Devices/fr255m/`.
+
+> **Ubuntu 24.04 and later**: older SDK Manager versions need `libwebkit2gtk-4.0`, which no longer exists.
+> Recent versions (November 2026 onwards) use `libwebkit2gtk-4.1`, which is already installed.
+> If the old version offers to update itself and then closes without installing, unzip the downloaded
+> archive `new/connectiq-sdk-manager-linux.zip` by hand over the SDK Manager folder.
+
+The SDK 9.3.0 simulator still depends on `libwebkit2gtk-4.0`, so it does not start on Ubuntu 26.04. Testing is done directly on the watch.
+
+### 3. Signing key
+
+`scripts/build.sh` creates `developer_key.der` on first run if it is missing. This file is **private** and excluded from the repository (`.gitignore`). Keep the same key between builds: the watch then keeps the watch face's settings across updates.
+
+---
+
+## Build and install
+
+```bash
+scripts/build.sh            # builds for fr255m → bin/GrilleJauges-fr255m.prg
+scripts/build.sh fr255      # Forerunner 255 (non-Music) variant
+scripts/install.sh          # copies to the watch connected over USB
+```
+
+Then **unplug the watch**: it installs the watch face when it leaves USB mode. Select it under **Watch Face**.
+
+Without the scripts:
+
+```bash
+monkeyc -d fr255m -f monkey.jungle -y developer_key.der -o bin/GrilleJauges-fr255m.prg
+gio copy bin/GrilleJauges-fr255m.prg "/run/user/$(id -u)/gvfs/mtp:host=091e_<id>/Internal Storage/GARMIN/Apps/GrilleJauges.prg"
+```
+
+**Uninstall**: delete `GARMIN/Apps/GrilleJauges.prg` with the watch connected, or remove the face from the **Watch Face** menu.
+
+**If it crashes** ("IQ!" screen on the watch): the log is in `GARMIN/Apps/LOGS/` (`CIQ_LOG.YML` / `.BAK`).
+
+Prebuilt `.prg` files are attached to each [GitHub release](../../releases).
+
+---
+
+## Web configurator
+
+`configurateur/index.html` is a standalone page (nothing to install): open the file in a browser.
+
+- round 260×260 px preview showing the current time;
+- the 7 screens, data per slot, accent colour, black / white / seasonal background, 12 h / 24 h;
+- a summary to copy.
+
+It is a **preview** tool: it does not change the watch. Fonts and values are examples, so the real rendering may differ slightly. It offers part of the watch face's data (23 of 38 fields). The page is in French.
+
+---
+
+## Continuous integration
+
+`.github/workflows/build.yml` builds the watch face for `fr255` and `fr255m` on every push and pull request to `main`, and uploads the `.prg` files as artifacts. Pushing a `v*` tag also creates a GitHub release with the compiled files.
+
+Required GitHub secrets:
+
+| Secret | Content |
+|---|---|
+| `GARMIN_USERNAME`, `GARMIN_PASSWORD` | Garmin account, to download device files |
+| `GARMIN_AGREEMENT_HASH` | SDK licence agreement hash |
+| `GARMIN_DEVELOPER_KEY` | signing key in base64 (`base64 -w0 developer_key.der`); if missing, a temporary key is generated |
+
+---
+
+## Project structure
+
+```
+manifest.xml                    application (watch face), devices, permissions
+monkey.jungle                   build configuration
+resources/
+  drawables/                    launcher icon
+  properties/properties.xml     default settings (screen, slots, colours, season)
+  strings/strings.xml           watch face name
+source/
+  CadranApp.mc                  entry point, settings menu
+  CadranView.mc                 screen drawing, data reading, Zambretti, seasonal symbols
+  Settings.mc                   data catalogue, settings menus, Diagnostic screen
+configurateur/index.html        standalone web configurator
+scripts/build.sh                build
+scripts/install.sh              copy to the watch (MTP)
+.github/workflows/build.yml     continuous integration
+```
+
+## Known limitations
+
+- Some fields depend on the firmware and may stay at `--` on the FR255: the **Diagnostic** screen shows what the watch actually provides.
+- Garmin does not expose to third-party watch faces: HRV status, acute load, training suggestions, fitness age, lactate threshold.
+- The size of the "HOT" number fonts (Essentiel and Épuré screens) depends on the watch; the time may come close to neighbouring fields.
+- On a MIP display, the background colour has no noticeable effect on battery life.

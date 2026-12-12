@@ -3,6 +3,7 @@ name: Build Grille Jauges Saison
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,8 +23,8 @@ jobs:
       # ── connect-iq-sdk-manager-cli ────────────────────────────────────────
       - name: Install connect-iq-sdk-manager
         run: |
-          VERSION=$(curl -sf https://api.github.com/repos/lindell/connect-iq-sdk-manager-cli/releases/latest \
-            | jq -r '.tag_name' | sed 's/v//')
+          # version figée : l'appel anonyme à l'API GitHub « latest » échoue quand le quota est atteint
+          VERSION=0.8.4
           curl -fsSL -L \
             "https://github.com/lindell/connect-iq-sdk-manager-cli/releases/download/v${VERSION}/connect-iq-sdk-manager-cli_${VERSION}_Linux_x86_64.tar.gz" \
             | tar -xz -C /tmp connect-iq-sdk-manager
@@ -121,6 +122,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write   # nécessaire pour créer la release avec le GITHUB_TOKEN
 
     steps:
       - name: Download all artifacts

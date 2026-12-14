@@ -1,0 +1,107 @@
+name: Installer le SDK Connect IQ
+description: Installe le SDK Connect IQ, les appareils du manifeste et la clé de signature, puis met monkeyc dans le PATH.
+
+inputs:
+  agreement-hash:
+    description: Empreinte de l'accord de licence Garmin
+    required: true
+  username:
+    description: Compte Garmin
+    required: true
+  password:
+    description: Mot de passe Garmin
+    required: true
+  developer-key:
+    description: Clé de signature .der encodée en base64 (une clé temporaire est créée sinon)
+    required: false
+
+runs:
+  using: composite
+  steps:
+    # ── connect-iq-sdk-manager-cli ──────────────────────────────────────────
+    - name: Install connect-iq-sdk-manager
+      shell: bash
+      run: |
+        # version figée : l'appel anonyme à l'API GitHub « latest » échoue quand le quota est atteint
+        VERSION=0.8.4
+        curl -fsSL -L \
+          "https://github.com/lindell/connect-iq-sdk-manager-cli/releases/download/v${VERSION}/connect-iq-sdk-manager-cli_${VERSION}_Linux_x86_64.tar.gz" \
+          | tar -xz -C /tmp connect-iq-sdk-manager
+        sudo mv /tmp/connect-iq-sdk-manager /usr/local/bin/connect-iq-sdk-manager
+
+    - name: Accept agreement and login
+      shell: bash
+      env:
+        AGREEMENT_HASH: ${{ inputs.agreement-hash }}
+        GARMIN_USERNAME: ${{ inputs.username }}
+        GARMIN_PASSWORD: ${{ inputs.password }}
+      run: |
+        connect-iq-sdk-manager agreement accept --agreement-hash "$AGREEMENT_HASH"
+        connect-iq-sdk-manager login --username "$GARMIN_USERNAME" --password "$GARMIN_PASSWORD"
+
+    # ── SDK ─────────────────────────────────────────────────────────────────
+    - name: Cache SDK
+      id: cache-sdk
+      uses: actions/cache@v4
+      with:
+        path: ~/.Garmin/ConnectIQ/Sdks
+        key: ciq-sdk-${{ runner.os }}-${{ hashFiles('manifest.xml') }}
+        restore-keys: ciq-sdk-${{ runner.os }}-
+
+    - name: Download latest SDK
+      if: steps.cache-sdk.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        SDK_VERSION=$(curl -sf https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
+          | python3 -c "import sys,json; print(json.load(sys.stdin)[-1]['version'])")
+        connect-iq-sdk-manager sdk set "$SDK_VERSION"
+
+    - name: Add SDK to PATH
+      shell: bash
+      run: |
+        # sdk current-path renvoie « No SDK set as current » (non vide) après une restauration du cache :
+        # on exige un vrai chemin absolu
+        SDK_BIN=$(connect-iq-sdk-manager sdk current-path --bin 2>/dev/null || true)
+        if [[ "$SDK_BIN" != /* ]]; then
+          SDK_BIN=$(find "$HOME/.Garmin/ConnectIQ/Sdks" -maxdepth 3 -name "monkeyc" -type f 2>/dev/null \
+            | sort -V | tail -1 | xargs -r dirname)
+        fi
+        if [[ "$SDK_BIN" != /* ]]; then
+          echo "::error::SDK introuvable — le cache est vide et le téléchargement a échoué"
+          exit 1
+        fi
+        echo "SDK bin: $SDK_BIN"
+        echo "$SDK_BIN" >> "$GITHUB_PATH"
+        echo "SDK_BIN=$SDK_BIN" >> "$GITHUB_ENV"
+
+    # ── Appareils ───────────────────────────────────────────────────────────
+    # les polices servent au simulateur (tests)
+    - name: Cache devices
+      id: cache-devices
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.Garmin/ConnectIQ/Devices
+          ~/.Garmin/ConnectIQ/Fonts
+        key: ciq-devices-fonts-${{ hashFiles('manifest.xml') }}
+
+    - name: Download device definitions and fonts
+      if: steps.cache-devices.outputs.cache-hit != 'true'
+      shell: bash
+      run: connect-iq-sdk-manager device download --manifest manifest.xml --include-fonts
+
+    # ── Clé de signature ────────────────────────────────────────────────────
+    - name: Setup developer key
+      shell: bash
+      env:
+        DEVELOPER_KEY_B64: ${{ inputs.developer-key }}
+      run: |
+        if [ -n "$DEVELOPER_KEY_B64" ]; then
+          echo "$DEVELOPER_KEY_B64" | base64 --decode > /tmp/developer_key.der
+        else
+          openssl genrsa -out /tmp/dev.pem 2048 2>/dev/null
+          openssl pkcs8 -topk8 -inform PEM -outform DER \
+            -in /tmp/dev.pem -out /tmp/developer_key.der -nocrypt
+          echo "::warning::Clé temporaire — ajoutez GARMIN_DEVELOPER_KEY dans les secrets."
+        fi
+        echo "DEV_KEY=/tmp/developer_key.der" >> "$GITHUB_ENV"

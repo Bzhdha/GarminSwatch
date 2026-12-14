@@ -71,6 +71,7 @@ Hold **UP (MENU)** › **Watch Face** › **Grille Jauges Saison** › **Customi
 
 - **Écran** (screen): choose one of the 7 layouts (the menu is rebuilt with the slots of the chosen screen);
 - one entry per **slot**;
+- **Taille de l'heure** (time size, *Grille + jauges* screen only): Normale, Grande or Très grande;
 - **Couleur d'accent** (accent colour: labels, centre of the hands) and **Couleur des jauges** (gauge colour: arcs, battery): 9 colours from the MIP display palette;
 - **Symbole de saison** (seasonal symbol): on / off;
 - **Diagnostic**: lists every data source the watch exposes to watch faces, with its current value.
@@ -85,11 +86,20 @@ Settings are stored on the watch. A sideloaded watch face (not from the Connect 
 |---|---|---|
 | Linux (Ubuntu) | 26.04 | development machine |
 | Java (OpenJDK) | 25 | required by the `monkeyc` compiler |
-| Connect IQ SDK | 9.3.0 | compiler and libraries |
-| Device files | `fr255m` (and/or `fr255`) | watch definition for compiling |
+| Connect IQ SDK | 9.3.1 | compiler, simulator and libraries |
+| Device files and fonts | `fr255`, `fr255m` | watch definitions (compiling, simulator) |
 | Garmin account | — | needed to download device files |
 | `openssl` | — | signing key generation |
 | GNOME / `gio` | — | copying to the watch over MTP |
+| WebKitGTK 4.1, libsoup 3 | — | SDK Manager and simulator |
+
+One script installs and checks everything (it only asks for `sudo` when packages are missing):
+
+```bash
+scripts/installer-prerequis.sh
+```
+
+The following sections detail what it does.
 
 ### 1. Connect IQ SDK
 
@@ -114,7 +124,7 @@ These require a Garmin login: use the official **SDK Manager**
 > If the old version offers to update itself and then closes without installing, unzip the downloaded
 > archive `new/connectiq-sdk-manager-linux.zip` by hand over the SDK Manager folder.
 
-The SDK 9.3.0 simulator still depends on `libwebkit2gtk-4.0`, so it does not start on Ubuntu 26.04. Testing is done directly on the watch.
+The SDK 9.3.1 simulator (December 2026) uses `libwebkit2gtk-4.1`: it starts directly on Ubuntu 24.04 and 26.04. The SDK 9.3.0 one required `libwebkit2gtk-4.0` and does not start on these versions.
 
 ### 3. Signing key
 
@@ -161,7 +171,35 @@ It is a **preview** tool: it does not change the watch. Fonts and values are exa
 
 ## Continuous integration
 
-`.github/workflows/build.yml` builds the watch face for `fr255` and `fr255m` on every push and pull request to `main`, and uploads the `.prg` files as artifacts. Pushing a `v*` tag also creates a GitHub release with the compiled files.
+`.github/workflows/build.yml` runs on every push and pull request to `main`, and on every `v*` tag:
+
+| Job | What it does |
+|---|---|
+| **Compile** (`fr255`, `fr255m`) | builds the watch face and uploads the `.prg` files as artifacts |
+| **Tests** (`fr255`, `fr255m`) | builds the unit tests and runs them in the simulator under Xvfb (Ubuntu 24.04); logs are uploaded as artifacts |
+| **Release** | on a `v*` tag, only if build and tests succeed: creates a GitHub release with the `.prg` files |
+
+Installing the SDK, devices, their fonts and the signing key is shared by both jobs: `.github/actions/setup-ciq/action.yml`.
+
+### Unit tests
+
+They live in `tests/CadranTests.mc` and are annotated `(:test)`: they are only compiled with `monkeyc --unit-test` and add nothing to the watch face.
+
+| Test | Checks |
+|---|---|
+| `testCatalogueCoherent` | catalogue arrays (names, labels, screens, slots, colours, Zambretti) stay aligned |
+| `testFormats` | durations, times, kilometres, percentages, truncation, bounds |
+| `testAbreviationsEntrainement` | abbreviation of each training status, in French and English |
+| `testSaisons` | seasonal symbol changes on each season's boundary dates |
+| `testReglagesHorsBornes` | an invalid setting falls back to its default |
+| `testToutesLesDonnees` | every field in the catalogue reads without error |
+| `testRenduTousLesEcrans` | all 7 screens draw without error, with the 3 time sizes |
+
+Locally, on a machine where the simulator starts:
+
+```bash
+scripts/test.sh fr255m      # builds bin/Tests-fr255m.prg, starts the simulator if needed, runs the tests
+```
 
 Required GitHub secrets:
 
@@ -189,6 +227,10 @@ source/
 configurateur/index.html        standalone web configurator
 scripts/build.sh                build
 scripts/install.sh              copy to the watch (MTP)
+scripts/installer-prerequis.sh  requirements setup
+scripts/test.sh                 unit tests in the simulator
+tests/CadranTests.mc            unit tests
+.github/actions/setup-ciq/      SDK setup in CI (shared action)
 .github/workflows/build.yml     continuous integration
 ```
 

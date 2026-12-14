@@ -9,6 +9,7 @@
     <property id="s6" type="number">11</property>  <!-- grille bas droite : météo -->
     <property id="s7" type="number">5</property>   <!-- arc bas (écran Analog. jauge) : batterie -->
     <property id="layout" type="number">0</property>  <!-- 0 = Grille + jauges -->
+    <property id="timeSize" type="number">0</property>  <!-- heure de l'écran Grille + jauges : 0 normale, 1 grande, 2 très grande -->
     <property id="accent" type="number">0</property>
     <property id="gauge" type="number">0</property>
     <property id="season" type="boolean">true</property>

@@ -160,7 +160,11 @@ class CadranView extends WatchUi.WatchFace {
             var h = mn != null ? ((mn + 59) / 60) : ((am has :timeToRecovery) ? am.timeToRecovery : null);
             return [lbl, h == null ? "--" : h + "h", 0.0];
         }
-        if (id == 17) { var v = compValue(Complications.COMPLICATION_TYPE_SLEEP_SCORE); return [lbl, fmt(v), pct(v, 100)]; }
+        if (id == 17) {
+            // absent du FR255 : sans ce test, l'accès au symbole fait planter le cadran
+            var v = (Complications has :COMPLICATION_TYPE_SLEEP_SCORE) ? compValue(Complications.COMPLICATION_TYPE_SLEEP_SCORE) : null;
+            return [lbl, fmt(v), pct(v, 100)];
+        }
         if (id == 18) { return [lbl, fmt(compValue(Complications.COMPLICATION_TYPE_VO2MAX_RUN)), 0.0]; }
         if (id == 19) { return [lbl, trainingAbbr(compRaw(Complications.COMPLICATION_TYPE_TRAINING_STATUS)), 0.0]; }
         if (id == 20) { return [lbl, dur(compValue(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_5K)), 0.0]; }

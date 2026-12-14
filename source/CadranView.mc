@@ -162,7 +162,7 @@ class CadranView extends WatchUi.WatchFace {
         }
         if (id == 17) { var v = compValue(Complications.COMPLICATION_TYPE_SLEEP_SCORE); return [lbl, fmt(v), pct(v, 100)]; }
         if (id == 18) { return [lbl, fmt(compValue(Complications.COMPLICATION_TYPE_VO2MAX_RUN)), 0.0]; }
-        if (id == 19) { return [lbl, short(compRaw(Complications.COMPLICATION_TYPE_TRAINING_STATUS), 8), 0.0]; }
+        if (id == 19) { return [lbl, trainingAbbr(compRaw(Complications.COMPLICATION_TYPE_TRAINING_STATUS)), 0.0]; }
         if (id == 20) { return [lbl, dur(compValue(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_5K)), 0.0]; }
         if (id == 21) { return [lbl, dur(compValue(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_10K)), 0.0]; }
         if (id == 22) { return [lbl, dur(compValue(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_HALF_MARATHON)), 0.0]; }
@@ -210,6 +210,26 @@ class CadranView extends WatchUi.WatchFace {
         if (v == null) { return "--"; }
         var t = v.toString();
         return t.length() > n ? t.substring(0, n) : t;
+    }
+
+    // statut d'entraînement → abréviation de 4 caractères au plus (libellés français ou anglais)
+    const TRAINING_KEYS = [["aucun", "--"], ["pas de", "--"], ["no status", "--"], ["none", "--"],
+                           ["non prod", "NPRO"], ["unprod", "NPRO"],
+                           ["productif", "PROD"], ["productive", "PROD"],
+                           ["maint", "MAIN"],
+                           ["cup", "RÉCU"], ["recover", "RÉCU"],
+                           ["sentra", "DÉSE"], ["detrain", "DÉSE"],
+                           ["surmen", "SURM"], ["overreach", "SURM"],
+                           ["tension", "TENS"], ["strain", "TENS"],
+                           ["pic", "PIC"], ["peak", "PIC"]];
+
+    function trainingAbbr(v) {
+        if (v == null) { return "--"; }
+        var t = v.toString().toLower();
+        for (var i = 0; i < TRAINING_KEYS.size(); i++) {
+            if (t.find(TRAINING_KEYS[i][0]) != null) { return TRAINING_KEYS[i][1]; }
+        }
+        return short(v, 4);
     }
 
     // secondes → h:mm:ss ou m:ss
@@ -364,7 +384,8 @@ class CadranView extends WatchUi.WatchFace {
             arcSlot(dc, 0, :left, am, now);
             arcSlot(dc, 1, :right, am, now);
             lineSlot(dc, 2, 64, am, now);
-            drawTime(dc, 110, Graphics.FONT_NUMBER_MEDIUM);
+            var ts = Fields.timeSize();
+            drawTime(dc, 110, ts == 2 ? Graphics.FONT_NUMBER_THAI_HOT : (ts == 1 ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_NUMBER_MEDIUM));
             fieldSlot(dc, 3, 92, 162, am, now);
             fieldSlot(dc, 4, 168, 162, am, now);
             fieldSlot(dc, 5, 92, 208, am, now);

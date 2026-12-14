@@ -67,6 +67,14 @@ module Fields {
         return (i >= 0 && i < ACCENT_COLORS.size()) ? ACCENT_COLORS[i] : ACCENT_COLORS[0];
     }
 
+    // taille de l'heure sur l'écran Grille + jauges
+    const TIME_SIZE_NAMES = ["Normale", "Grande", "Très grande"];
+
+    function timeSize() {
+        var i = getNum("timeSize", 0);
+        return (i >= 0 && i < TIME_SIZE_NAMES.size()) ? i : 0;
+    }
+
     function seasonOn() {
         var v = Application.Properties.getValue("season");
         return (v instanceof Boolean) ? v : true;
@@ -82,6 +90,9 @@ class SettingsMenu extends WatchUi.Menu2 {
         var slots = Fields.LAYOUT_SLOTS[L];
         for (var i = 0; i < slots.size(); i++) {
             addItem(new WatchUi.MenuItem(Fields.LAYOUT_SLOT_NAMES[L][i], Fields.NAMES[Fields.slot(slots[i])], slots[i], {}));
+        }
+        if (L == 0) {
+            addItem(new WatchUi.MenuItem("Taille de l'heure", Fields.TIME_SIZE_NAMES[Fields.timeSize()], :timeSize, {}));
         }
         addItem(new WatchUi.MenuItem("Couleur d'accent", Fields.ACCENT_NAMES[Fields.getNum("accent", 0) % Fields.ACCENT_NAMES.size()], :accent, {}));
         addItem(new WatchUi.MenuItem("Couleur des jauges", Fields.ACCENT_NAMES[Fields.getNum("gauge", 0) % Fields.ACCENT_NAMES.size()], :gauge, {}));
@@ -108,6 +119,13 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
             }
             m.setFocus(Fields.layout());
             WatchUi.pushView(m, new PickDelegate("layout", item, Fields.LAYOUT_NAMES), WatchUi.SLIDE_LEFT);
+        } else if (id == :timeSize) {
+            var m = new WatchUi.Menu2({:title => "Taille de l'heure"});
+            for (var i = 0; i < Fields.TIME_SIZE_NAMES.size(); i++) {
+                m.addItem(new WatchUi.MenuItem(Fields.TIME_SIZE_NAMES[i], null, i, {}));
+            }
+            m.setFocus(Fields.timeSize());
+            WatchUi.pushView(m, new PickDelegate("timeSize", item, Fields.TIME_SIZE_NAMES), WatchUi.SLIDE_LEFT);
         } else if (id == :accent || id == :gauge) {
             var key = id == :accent ? "accent" : "gauge";
             var m = new WatchUi.Menu2({:title => item.getLabel()});

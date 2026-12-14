@@ -35,7 +35,7 @@ Les emplacements sont partagés entre écrans : la donnée choisie pour « bas g
 |---|---|
 | Santé | Body Battery, fréquence cardiaque, stress, oxymètre (SpO₂), respiration, score de sommeil |
 | Activité du jour | pas, calories, minutes intensives, étages montés / descendus, distance, dénivelé + / −, barre d'inactivité |
-| Entraînement | temps de récupération, VO2 max, statut d'entraînement, prédictions 5 km / 10 km / semi / marathon, distance course et vélo de la semaine |
+| Entraînement | temps de récupération, VO2 max, statut d'entraînement (abrégé : PIC, PROD, MAIN, RÉCU, NPRO, DÉSE, SURM, TENS), prédictions 5 km / 10 km / semi / marathon, distance course et vélo de la semaine |
 | Environnement | météo actuelle, météo de demain, mini / maxi du jour, lever / coucher du soleil, altitude, pression au niveau de la mer, tendance de pression sur 3 h, **prévision barométrique** |
 | Divers | date, notifications, prochain événement d'agenda, mode nuit, batterie de la montre |
 
@@ -69,6 +69,7 @@ Maintenir **HAUT (MENU)** › **Cadran de montre** › **Grille Jauges Saison** 
 
 - **Écran** : choix parmi les 7 mises en page (le menu se reconstruit avec les emplacements de l'écran choisi) ;
 - un réglage par **emplacement** ;
+- **Taille de l'heure** (écran *Grille + jauges* seulement) : Normale, Grande ou Très grande ;
 - **Couleur d'accent** (libellés, centre des aiguilles) et **Couleur des jauges** (arcs, batterie) : 9 couleurs de la palette de l'écran MIP ;
 - **Symbole de saison** : activé / désactivé ;
 - **Diagnostic** : liste toutes les données que la montre expose aux cadrans, avec leur valeur du moment.
@@ -112,7 +113,7 @@ Ils exigent une connexion Garmin : utiliser le **SDK Manager** officiel
 > Si l'ancienne version propose de se mettre à jour puis se ferme sans s'installer, décompresser à la main
 > l'archive téléchargée dans `new/connectiq-sdk-manager-linux.zip` par-dessus le dossier du SDK Manager.
 
-Le simulateur du SDK 9.3.0 dépend encore de `libwebkit2gtk-4.0` : il ne démarre pas sur Ubuntu 26.04. Les tests se font donc directement sur la montre.
+Le simulateur du SDK 9.3.0 dépend encore de `libwebkit2gtk-4.0` : il ne démarre pas sur Ubuntu 26.04. Les tests unitaires tournent donc dans l'intégration continue (Ubuntu 22.04), et l'affichage se vérifie sur la montre.
 
 ### 3. Clé de signature
 
@@ -159,7 +160,35 @@ C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polic
 
 ## Intégration continue
 
-`.github/workflows/build.yml` compile le cadran pour `fr255` et `fr255m` à chaque push et pull request sur `main`, et publie les `.prg` en artefacts. Un tag `v*` crée une release GitHub avec les fichiers compilés.
+`.github/workflows/build.yml` s'exécute à chaque push et pull request sur `main`, et pour chaque tag `v*` :
+
+| Job | Ce qu'il fait |
+|---|---|
+| **Compile** (`fr255`, `fr255m`) | compile le cadran et publie les `.prg` en artefacts |
+| **Tests** (`fr255`, `fr255m`) | compile les tests unitaires et les exécute dans le simulateur, sous Xvfb (Ubuntu 22.04) ; les journaux sont publiés en artefacts |
+| **Release** | sur un tag `v*`, seulement si compilation et tests réussissent : crée une release GitHub avec les `.prg` |
+
+L'installation du SDK, des appareils, de leurs polices et de la clé est commune aux deux jobs : `.github/actions/setup-ciq/action.yml`.
+
+### Tests unitaires
+
+Ils sont dans `tests/CadranTests.mc`, annotés `(:test)` : ils ne sont compilés qu'avec `monkeyc --unit-test` et n'alourdissent pas le cadran.
+
+| Test | Vérifie |
+|---|---|
+| `testCatalogueCoherent` | les tableaux du catalogue (noms, libellés, écrans, emplacements, couleurs, Zambretti) restent alignés |
+| `testFormats` | durées, heures, kilomètres, pourcentages, troncature, bornes |
+| `testAbreviationsEntrainement` | abréviation de chaque statut d'entraînement, en français et en anglais |
+| `testSaisons` | changement de symbole aux dates limites de chaque saison |
+| `testReglagesHorsBornes` | un réglage invalide revient à sa valeur par défaut |
+| `testToutesLesDonnees` | chacune des données du catalogue se lit sans erreur |
+| `testRenduTousLesEcrans` | les 7 écrans se dessinent sans erreur, avec les 3 tailles d'heure |
+
+En local, sur une machine où le simulateur démarre :
+
+```bash
+scripts/test.sh fr255m      # compile bin/Tests-fr255m.prg, lance le simulateur si besoin, exécute les tests
+```
 
 Secrets GitHub nécessaires :
 
@@ -187,6 +216,9 @@ source/
 configurateur/index.html        configurateur web autonome
 scripts/build.sh                compilation
 scripts/install.sh              copie sur la montre (MTP)
+scripts/test.sh                 tests unitaires dans le simulateur
+tests/CadranTests.mc            tests unitaires
+.github/actions/setup-ciq/      installation du SDK en CI (action commune)
 .github/workflows/build.yml     intégration continue
 ```
 

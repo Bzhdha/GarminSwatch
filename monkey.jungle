@@ -1,1 +1,3 @@
 project.manifest = manifest.xml
+# les tests (annotés :test) ne sont compilés qu’avec monkeyc --unit-test
+base.sourcePath = source;tests

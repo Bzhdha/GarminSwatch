@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 jobs:
+  # ── Compilation du cadran, une version par montre ─────────────────────────
   build:
     name: Compile — ${{ matrix.device }}
     runs-on: ubuntu-latest
@@ -20,95 +21,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ── connect-iq-sdk-manager-cli ────────────────────────────────────────
-      - name: Install connect-iq-sdk-manager
-        run: |
-          # version figée : l'appel anonyme à l'API GitHub « latest » échoue quand le quota est atteint
-          VERSION=0.8.4
-          curl -fsSL -L \
-            "https://github.com/lindell/connect-iq-sdk-manager-cli/releases/download/v${VERSION}/connect-iq-sdk-manager-cli_${VERSION}_Linux_x86_64.tar.gz" \
-            | tar -xz -C /tmp connect-iq-sdk-manager
-          sudo mv /tmp/connect-iq-sdk-manager /usr/local/bin/connect-iq-sdk-manager
-
-      - name: Accept agreement
-        run: |
-          connect-iq-sdk-manager agreement accept \
-            --agreement-hash "${{ secrets.GARMIN_AGREEMENT_HASH }}"
-
-      - name: Login to Garmin
-        run: |
-          connect-iq-sdk-manager login \
-            --username "${{ secrets.GARMIN_USERNAME }}" \
-            --password "${{ secrets.GARMIN_PASSWORD }}"
-
-      # ── SDK ───────────────────────────────────────────────────────────────
-      - name: Cache SDK
-        id: cache-sdk
-        uses: actions/cache@v4
+      - name: Setup Connect IQ
+        uses: ./.github/actions/setup-ciq
         with:
-          path: ~/.Garmin/ConnectIQ/Sdks
-          key: ciq-sdk-${{ runner.os }}-${{ hashFiles('manifest.xml') }}
-          restore-keys: ciq-sdk-${{ runner.os }}-
+          agreement-hash: ${{ secrets.GARMIN_AGREEMENT_HASH }}
+          username: ${{ secrets.GARMIN_USERNAME }}
+          password: ${{ secrets.GARMIN_PASSWORD }}
+          developer-key: ${{ secrets.GARMIN_DEVELOPER_KEY }}
 
-      - name: Download latest SDK
-        if: steps.cache-sdk.outputs.cache-hit != 'true'
-        run: |
-          SDK_VERSION=$(curl -sf https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
-            | python3 -c "import sys,json; print(json.load(sys.stdin)[-1]['version'])")
-          connect-iq-sdk-manager sdk set "$SDK_VERSION"
-
-      - name: Add SDK to PATH
-        run: |
-          # sdk current-path returns "No SDK set as current" (not empty) when no current is set
-          # after a cache restore — check for a real absolute path instead
-          SDK_BIN=$(connect-iq-sdk-manager sdk current-path --bin 2>/dev/null || true)
-          if [[ "$SDK_BIN" != /* ]]; then
-            SDK_BIN=$(find "$HOME/.Garmin/ConnectIQ/Sdks" -maxdepth 3 -name "monkeyc" -type f 2>/dev/null \
-              | sort -V | tail -1 | xargs -r dirname)
-          fi
-          if [[ "$SDK_BIN" != /* ]]; then
-            echo "::error::SDK introuvable — le cache est vide et le téléchargement a échoué"
-            exit 1
-          fi
-          echo "SDK bin: $SDK_BIN"
-          echo "$SDK_BIN" >> $GITHUB_PATH
-
-      # ── Devices ───────────────────────────────────────────────────────────
-      - name: Cache devices
-        id: cache-devices
-        uses: actions/cache@v4
-        with:
-          path: ~/.Garmin/ConnectIQ/Devices
-          key: ciq-devices-${{ matrix.device }}-${{ hashFiles('manifest.xml') }}
-
-      - name: Download device definitions
-        if: steps.cache-devices.outputs.cache-hit != 'true'
-        run: connect-iq-sdk-manager device download --manifest manifest.xml
-
-      # ── Clé développeur ───────────────────────────────────────────────────
-      - name: Setup developer key
-        run: |
-          if [ -n "${{ secrets.GARMIN_DEVELOPER_KEY }}" ]; then
-            echo "${{ secrets.GARMIN_DEVELOPER_KEY }}" | base64 --decode > /tmp/developer_key.der
-          else
-            openssl genrsa -out /tmp/dev.pem 2048 2>/dev/null
-            openssl pkcs8 -topk8 -inform PEM -outform DER \
-              -in /tmp/dev.pem -out /tmp/developer_key.der -nocrypt
-            echo "::warning::Clé temporaire — ajoutez GARMIN_DEVELOPER_KEY dans les secrets."
-          fi
-
-      # ── Compilation ───────────────────────────────────────────────────────
       - name: Build watch face
         run: |
           mkdir -p bin
           monkeyc \
             -o "bin/GrilleJauges-${{ matrix.device }}.prg" \
             -f monkey.jungle \
-            -y /tmp/developer_key.der \
+            -y "$DEV_KEY" \
             -d ${{ matrix.device }} \
             --warn
 
-      # ── Artifact ──────────────────────────────────────────────────────────
       - name: Upload PRG
         uses: actions/upload-artifact@v4
         with:
@@ -116,11 +46,59 @@ jobs:
           path: bin/GrilleJauges-${{ matrix.device }}.prg
           retention-days: 30
 
+  # ── Tests unitaires (tests/) exécutés dans le simulateur, sous Xvfb ───────
+  # Ubuntu 22.04 : le simulateur du SDK exige libwebkit2gtk-4.0, absente des versions suivantes.
+  test:
+    name: Tests — ${{ matrix.device }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [fr255, fr255m]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install simulator dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libwebkit2gtk-4.0-37 libjavascriptcoregtk-4.0-18 libsoup2.4-1 \
+            libsecret-1-0 libusb-1.0-0 libudev1 libxxf86vm1 libsm6 libjpeg8 libxkbcommon0 libgtk-3-0
+
+      - name: Setup Connect IQ
+        uses: ./.github/actions/setup-ciq
+        with:
+          agreement-hash: ${{ secrets.GARMIN_AGREEMENT_HASH }}
+          username: ${{ secrets.GARMIN_USERNAME }}
+          password: ${{ secrets.GARMIN_PASSWORD }}
+          developer-key: ${{ secrets.GARMIN_DEVELOPER_KEY }}
+
+      - name: Check simulator libraries
+        run: |
+          MISSING=$(ldd "$SDK_BIN/simulator" | grep 'not found' || true)
+          if [ -n "$MISSING" ]; then echo "::error::Bibliothèques manquantes : $MISSING"; exit 1; fi
+
+      - name: Run unit tests
+        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" scripts/test.sh ${{ matrix.device }}
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.device }}-${{ github.sha }}
+          path: |
+            bin/tests-${{ matrix.device }}.log
+            bin/simulateur.log
+          if-no-files-found: ignore
+          retention-days: 14
+
   # ── Release automatique sur tag v* ────────────────────────────────────────
   release:
     name: Create Release
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, test]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write   # nécessaire pour créer la release avec le GITHUB_TOKEN
@@ -129,6 +107,7 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: GrilleJauges-*
           path: bin/
           merge-multiple: true
 

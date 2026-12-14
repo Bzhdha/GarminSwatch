@@ -163,7 +163,7 @@ Les fichiers `.prg` déjà compilés sont joints à chaque [release GitHub](../.
 - les 7 écrans, les données par emplacement, la couleur d'accent, fond noir / blanc / saisonnier, 12 h / 24 h ;
 - récapitulatif à copier.
 
-C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose une partie des données du cadran (23 sur 38).
+C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose les 38 données du cadran, avec les mêmes libellés que sur la montre.
 
 ---
 

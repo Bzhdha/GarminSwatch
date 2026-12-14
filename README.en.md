@@ -165,7 +165,7 @@ Prebuilt `.prg` files are attached to each [GitHub release](../../releases).
 - the 7 screens, data per slot, accent colour, black / white / seasonal background, 12 h / 24 h;
 - a summary to copy.
 
-It is a **preview** tool: it does not change the watch. Fonts and values are examples, so the real rendering may differ slightly. It offers part of the watch face's data (23 of 38 fields). The page is in French.
+It is a **preview** tool: it does not change the watch. Fonts and values are examples, so the real rendering may differ slightly. It offers all 38 of the watch face's fields, with the same labels as on the watch. The page is in French.
 
 ---
 

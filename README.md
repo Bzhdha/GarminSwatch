@@ -113,7 +113,7 @@ Ils exigent une connexion Garmin : utiliser le **SDK Manager** officiel
 > Si l'ancienne version propose de se mettre à jour puis se ferme sans s'installer, décompresser à la main
 > l'archive téléchargée dans `new/connectiq-sdk-manager-linux.zip` par-dessus le dossier du SDK Manager.
 
-Le simulateur du SDK 9.3.0 dépend encore de `libwebkit2gtk-4.0` : il ne démarre pas sur Ubuntu 26.04. Les tests unitaires tournent donc dans l'intégration continue (Ubuntu 22.04), et l'affichage se vérifie sur la montre.
+Le simulateur du SDK 9.3.0 dépend de `libwebkit2gtk-4.0` et ne démarre pas sur Ubuntu 24.04 et plus. Celui du SDK **9.3.1** (décembre 2026) utilise `libwebkit2gtk-4.1` : il démarre sur Ubuntu 24.04 et 26.04. Mettre le SDK à jour avec le SDK Manager pour lancer les tests en local.
 
 ### 3. Clé de signature
 
@@ -165,7 +165,7 @@ C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polic
 | Job | Ce qu'il fait |
 |---|---|
 | **Compile** (`fr255`, `fr255m`) | compile le cadran et publie les `.prg` en artefacts |
-| **Tests** (`fr255`, `fr255m`) | compile les tests unitaires et les exécute dans le simulateur, sous Xvfb (Ubuntu 22.04) ; les journaux sont publiés en artefacts |
+| **Tests** (`fr255`, `fr255m`) | compile les tests unitaires et les exécute dans le simulateur, sous Xvfb (Ubuntu 24.04) ; les journaux sont publiés en artefacts |
 | **Release** | sur un tag `v*`, seulement si compilation et tests réussissent : crée une release GitHub avec les `.prg` |
 
 L'installation du SDK, des appareils, de leurs polices et de la clé est commune aux deux jobs : `.github/actions/setup-ciq/action.yml`.

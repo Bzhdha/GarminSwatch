@@ -47,10 +47,10 @@ jobs:
           retention-days: 30
 
   # ── Tests unitaires (tests/) exécutés dans le simulateur, sous Xvfb ───────
-  # Ubuntu 22.04 : le simulateur du SDK exige libwebkit2gtk-4.0, absente des versions suivantes.
+  # Le simulateur du SDK 9.3.1+ exige glibc 2.38 et libwebkit2gtk-4.1 : Ubuntu 24.04 au minimum.
   test:
     name: Tests — ${{ matrix.device }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -64,7 +64,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            xvfb libwebkit2gtk-4.0-37 libjavascriptcoregtk-4.0-18 libsoup2.4-1 \
+            xvfb libwebkit2gtk-4.1-0 libjavascriptcoregtk-4.1-0 libsoup-3.0-0 \
             libsecret-1-0 libusb-1.0-0 libudev1 libxxf86vm1 libsm6 libjpeg8 libxkbcommon0 libgtk-3-0
 
       - name: Setup Connect IQ

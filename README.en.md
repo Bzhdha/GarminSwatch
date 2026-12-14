@@ -115,7 +115,7 @@ These require a Garmin login: use the official **SDK Manager**
 > If the old version offers to update itself and then closes without installing, unzip the downloaded
 > archive `new/connectiq-sdk-manager-linux.zip` by hand over the SDK Manager folder.
 
-The SDK 9.3.0 simulator still depends on `libwebkit2gtk-4.0`, so it does not start on Ubuntu 26.04. Unit tests therefore run in continuous integration (Ubuntu 22.04), and the display is checked on the watch.
+The SDK 9.3.0 simulator depends on `libwebkit2gtk-4.0` and does not start on Ubuntu 24.04 or later. The SDK **9.3.1** simulator (December 2026) uses `libwebkit2gtk-4.1`: it starts on Ubuntu 24.04 and 26.04. Update the SDK with the SDK Manager to run the tests locally.
 
 ### 3. Signing key
 
@@ -167,7 +167,7 @@ It is a **preview** tool: it does not change the watch. Fonts and values are exa
 | Job | What it does |
 |---|---|
 | **Compile** (`fr255`, `fr255m`) | builds the watch face and uploads the `.prg` files as artifacts |
-| **Tests** (`fr255`, `fr255m`) | builds the unit tests and runs them in the simulator under Xvfb (Ubuntu 22.04); logs are uploaded as artifacts |
+| **Tests** (`fr255`, `fr255m`) | builds the unit tests and runs them in the simulator under Xvfb (Ubuntu 24.04); logs are uploaded as artifacts |
 | **Release** | on a `v*` tag, only if build and tests succeed: creates a GitHub release with the `.prg` files |
 
 Installing the SDK, devices, their fonts and the signing key is shared by both jobs: `.github/actions/setup-ciq/action.yml`.

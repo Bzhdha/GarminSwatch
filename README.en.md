@@ -86,11 +86,20 @@ Settings are stored on the watch. A sideloaded watch face (not from the Connect 
 |---|---|---|
 | Linux (Ubuntu) | 26.04 | development machine |
 | Java (OpenJDK) | 25 | required by the `monkeyc` compiler |
-| Connect IQ SDK | 9.3.0 | compiler and libraries |
-| Device files | `fr255m` (and/or `fr255`) | watch definition for compiling |
+| Connect IQ SDK | 9.3.1 | compiler, simulator and libraries |
+| Device files and fonts | `fr255`, `fr255m` | watch definitions (compiling, simulator) |
 | Garmin account | — | needed to download device files |
 | `openssl` | — | signing key generation |
 | GNOME / `gio` | — | copying to the watch over MTP |
+| WebKitGTK 4.1, libsoup 3 | — | SDK Manager and simulator |
+
+One script installs and checks everything (it only asks for `sudo` when packages are missing):
+
+```bash
+scripts/installer-prerequis.sh
+```
+
+The following sections detail what it does.
 
 ### 1. Connect IQ SDK
 
@@ -115,7 +124,7 @@ These require a Garmin login: use the official **SDK Manager**
 > If the old version offers to update itself and then closes without installing, unzip the downloaded
 > archive `new/connectiq-sdk-manager-linux.zip` by hand over the SDK Manager folder.
 
-The SDK 9.3.0 simulator depends on `libwebkit2gtk-4.0` and does not start on Ubuntu 24.04 or later. The SDK **9.3.1** simulator (December 2026) uses `libwebkit2gtk-4.1`: it starts on Ubuntu 24.04 and 26.04. Update the SDK with the SDK Manager to run the tests locally.
+The SDK 9.3.1 simulator (December 2026) uses `libwebkit2gtk-4.1`: it starts directly on Ubuntu 24.04 and 26.04. The SDK 9.3.0 one required `libwebkit2gtk-4.0` and does not start on these versions.
 
 ### 3. Signing key
 
@@ -218,6 +227,7 @@ source/
 configurateur/index.html        standalone web configurator
 scripts/build.sh                build
 scripts/install.sh              copy to the watch (MTP)
+scripts/installer-prerequis.sh  requirements setup
 scripts/test.sh                 unit tests in the simulator
 tests/CadranTests.mc            unit tests
 .github/actions/setup-ciq/      SDK setup in CI (shared action)

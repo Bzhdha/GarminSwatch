@@ -84,11 +84,20 @@ Les réglages sont enregistrés sur la montre. Un cadran installé à la main (h
 |---|---|---|
 | Linux (Ubuntu) | 26.04 | poste de développement |
 | Java (OpenJDK) | 25 | requis par le compilateur `monkeyc` |
-| SDK Connect IQ | 9.3.0 | compilateur et bibliothèques |
-| Fichiers d'appareil | `fr255m` (et/ou `fr255`) | définition de la montre pour la compilation |
+| SDK Connect IQ | 9.3.1 | compilateur, simulateur et bibliothèques |
+| Fichiers d'appareil et polices | `fr255`, `fr255m` | définition des montres (compilation, simulateur) |
 | Compte Garmin | — | nécessaire pour télécharger les fichiers d'appareil |
 | `openssl` | — | génération de la clé de signature |
 | GNOME / `gio` | — | copie sur la montre en MTP |
+| WebKitGTK 4.1, libsoup 3 | — | SDK Manager et simulateur |
+
+Un script installe et vérifie tout (il ne demande `sudo` que s'il manque des paquets) :
+
+```bash
+scripts/installer-prerequis.sh
+```
+
+Les sections suivantes détaillent ce qu'il fait.
 
 ### 1. SDK Connect IQ
 
@@ -113,7 +122,7 @@ Ils exigent une connexion Garmin : utiliser le **SDK Manager** officiel
 > Si l'ancienne version propose de se mettre à jour puis se ferme sans s'installer, décompresser à la main
 > l'archive téléchargée dans `new/connectiq-sdk-manager-linux.zip` par-dessus le dossier du SDK Manager.
 
-Le simulateur du SDK 9.3.0 dépend de `libwebkit2gtk-4.0` et ne démarre pas sur Ubuntu 24.04 et plus. Celui du SDK **9.3.1** (décembre 2026) utilise `libwebkit2gtk-4.1` : il démarre sur Ubuntu 24.04 et 26.04. Mettre le SDK à jour avec le SDK Manager pour lancer les tests en local.
+Le simulateur du SDK 9.3.1 (décembre 2026) utilise `libwebkit2gtk-4.1` : il démarre directement sur Ubuntu 24.04 et 26.04. Celui du SDK 9.3.0 exigeait `libwebkit2gtk-4.0` et ne démarre pas sur ces versions.
 
 ### 3. Clé de signature
 
@@ -216,6 +225,7 @@ source/
 configurateur/index.html        configurateur web autonome
 scripts/build.sh                compilation
 scripts/install.sh              copie sur la montre (MTP)
+scripts/installer-prerequis.sh  installation des prérequis
 scripts/test.sh                 tests unitaires dans le simulateur
 tests/CadranTests.mc            tests unitaires
 .github/actions/setup-ciq/      installation du SDK en CI (action commune)

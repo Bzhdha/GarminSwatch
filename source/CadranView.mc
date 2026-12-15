@@ -24,6 +24,7 @@ class CadranView extends WatchUi.WatchFace {
     var _accent = 0xFF5500;
     var _gauge = 0xFF5500;
     var _seed = 1;
+    var _fond = null;   // image de fond, chargée seulement quand le réglage Fond = Image
 
     function initialize() {
         WatchFace.initialize();
@@ -378,6 +379,7 @@ class CadranView extends WatchUi.WatchFace {
 
         dc.setColor(0x000000, 0x000000);
         dc.clear();
+        drawBackground(dc);
         // l'écran Analog. jauge a sa jauge en bas, là où se dessine le symbole
         if (Fields.seasonOn() && L != 6) { drawSeason(dc, season(now)); }
 
@@ -426,6 +428,16 @@ class CadranView extends WatchUi.WatchFace {
             fieldSlot(dc, 5, 130, 180, am, now);
             drawHands(dc);
         }
+    }
+
+    // image de fond 260×260, déjà convertie dans la palette de l'écran ; centrée si l'écran diffère
+    function drawBackground(dc) {
+        if (Fields.background() != 1) {
+            _fond = null;   // libère la mémoire graphique
+            return;
+        }
+        if (_fond == null) { _fond = WatchUi.loadResource(Rez.Drawables.Fond); }
+        dc.drawBitmap((dc.getWidth() - _fond.getWidth()) / 2, (dc.getHeight() - _fond.getHeight()) / 2, _fond);
     }
 
     function fieldSlot(dc, slotIdx, x, y, am, now) {

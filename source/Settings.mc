@@ -75,6 +75,14 @@ module Fields {
         return (i >= 0 && i < TIME_SIZE_NAMES.size()) ? i : 0;
     }
 
+    // fond : 0 noir, 1 image (resources/drawables/fond.png, préparée avec le configurateur)
+    const BACKGROUND_NAMES = ["Noir", "Image"];
+
+    function background() {
+        var i = getNum("background", 0);
+        return (i >= 0 && i < BACKGROUND_NAMES.size()) ? i : 0;
+    }
+
     function seasonOn() {
         var v = Application.Properties.getValue("season");
         return (v instanceof Boolean) ? v : true;
@@ -96,6 +104,7 @@ class SettingsMenu extends WatchUi.Menu2 {
         }
         addItem(new WatchUi.MenuItem("Couleur d'accent", Fields.ACCENT_NAMES[Fields.getNum("accent", 0) % Fields.ACCENT_NAMES.size()], :accent, {}));
         addItem(new WatchUi.MenuItem("Couleur des jauges", Fields.ACCENT_NAMES[Fields.getNum("gauge", 0) % Fields.ACCENT_NAMES.size()], :gauge, {}));
+        addItem(new WatchUi.MenuItem("Fond", Fields.BACKGROUND_NAMES[Fields.background()], :background, {}));
         addItem(new WatchUi.ToggleMenuItem("Symbole de saison", null, :season, Fields.seasonOn(), {}));
         addItem(new WatchUi.MenuItem("Diagnostic", "Données fournies par la montre", :diag, {}));
     }
@@ -119,6 +128,13 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
             }
             m.setFocus(Fields.layout());
             WatchUi.pushView(m, new PickDelegate("layout", item, Fields.LAYOUT_NAMES), WatchUi.SLIDE_LEFT);
+        } else if (id == :background) {
+            var m = new WatchUi.Menu2({:title => "Fond"});
+            for (var i = 0; i < Fields.BACKGROUND_NAMES.size(); i++) {
+                m.addItem(new WatchUi.MenuItem(Fields.BACKGROUND_NAMES[i], null, i, {}));
+            }
+            m.setFocus(Fields.background());
+            WatchUi.pushView(m, new PickDelegate("background", item, Fields.BACKGROUND_NAMES), WatchUi.SLIDE_LEFT);
         } else if (id == :timeSize) {
             var m = new WatchUi.Menu2({:title => "Taille de l'heure"});
             for (var i = 0; i < Fields.TIME_SIZE_NAMES.size(); i++) {

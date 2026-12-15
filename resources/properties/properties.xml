@@ -12,5 +12,6 @@
     <property id="timeSize" type="number">0</property>  <!-- heure de l'écran Grille + jauges : 0 normale, 1 grande, 2 très grande -->
     <property id="accent" type="number">0</property>
     <property id="gauge" type="number">0</property>
+    <property id="background" type="number">0</property>  <!-- 0 noir, 1 image (drawables/fond.png) -->
     <property id="season" type="boolean">true</property>
 </properties>

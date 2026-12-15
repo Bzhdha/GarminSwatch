@@ -73,6 +73,7 @@ Hold **UP (MENU)** › **Watch Face** › **Grille Jauges Saison** › **Customi
 - one entry per **slot**;
 - **Taille de l'heure** (time size, *Grille + jauges* screen only): Normale, Grande or Très grande;
 - **Couleur d'accent** (accent colour: labels, centre of the hands) and **Couleur des jauges** (gauge colour: arcs, battery): 9 colours from the MIP display palette;
+- **Fond** (background): Noir (black) or Image (the `resources/drawables/fond.png` image built into the watch face, see "Background image");
 - **Symbole de saison** (seasonal symbol): on / off;
 - **Diagnostic**: lists every data source the watch exposes to watch faces, with its current value.
 
@@ -162,10 +163,37 @@ Prebuilt `.prg` files are attached to each [GitHub release](../../releases).
 `configurateur/index.html` is a standalone page (nothing to install): open the file in a browser.
 
 - round 260×260 px preview showing the current time;
-- the 7 screens, data per slot, accent colour, black / white / seasonal background, 12 h / 24 h;
+- the 7 screens, data per slot, accent colour, black / white / seasonal / image background, 12 h / 24 h;
+- converting an image into a watch face background (see below);
 - a summary to copy.
 
 It is a **preview** tool: it does not change the watch. Fonts and values are examples, so the real rendering may differ slightly. It offers all 38 of the watch face's fields, with the same labels as on the watch. The page is in French.
+
+### Background image
+
+The Forerunner 255 MIP display shows only **64 colours** (each red, green, blue channel is 00, 55, AA or FF), including **4 greys**. A photo must therefore be converted before it can be used as a background.
+
+Garmin does not let you send an image to a sideloaded watch face: the image is **built into the watch face at compile time**. A default one (night sky) is provided.
+
+1. In the configurator, **Fond › Image** (background › image), then **Choisir une image…** (choose an image).
+2. Adjust the conversion; the preview shows the exact result, pixel for pixel:
+   - **64 couleurs** (64 colours) or **4 niveaux de gris** (4 greys);
+   - **Tramage** (Floyd-Steinberg dithering): simulates in-between shades with a dot pattern; without it, flat areas;
+   - **Assombrir** (darken, 0 to 80 %): keeps the time and fields, drawn in white, readable;
+   - **Zoom** and horizontal / vertical **cadrage** (framing): the image is cropped to a 260×260 square.
+3. **Télécharger fond.png** (download) and put it in `resources/drawables/fond.png` (replacing the existing one).
+4. Rebuild (`scripts/build.sh`) and install (`scripts/install.sh`).
+5. On the watch: **Customize › Fond › Image**.
+
+Without a browser, the same conversion from the command line (requires Pillow: `python3-pil`). The configurator shows the command matching its settings:
+
+```bash
+scripts/convertir-fond.py photo.jpg --assombrir 30                   # 64 colours, dithering
+scripts/convertir-fond.py photo.jpg --gris --zoom 1.4 --y -0.3       # 4 greys, reframed
+scripts/convertir-fond.py photo.jpg --sans-tramage -o /tmp/test.png
+```
+
+In the Connect IQ simulator, pick the background with **File › Edit Persistent Storage › Edit Application.Properties** (`background`: 0 black, 1 image).
 
 ---
 
@@ -193,7 +221,8 @@ They live in `tests/CadranTests.mc` and are annotated `(:test)`: they are only c
 | `testSaisons` | seasonal symbol changes on each season's boundary dates |
 | `testReglagesHorsBornes` | an invalid setting falls back to its default |
 | `testToutesLesDonnees` | every field in the catalogue reads without error |
-| `testRenduTousLesEcrans` | all 7 screens draw without error, with the 3 time sizes |
+| `testRenduTousLesEcrans` | all 7 screens draw without error, with the 3 time sizes and both backgrounds (black, image) |
+| `testImageDeFond` | the built-in background image is 260×260 |
 
 Locally, on a machine where the simulator starts:
 
@@ -227,6 +256,7 @@ source/
 configurateur/index.html        standalone web configurator
 scripts/build.sh                build
 scripts/install.sh              copy to the watch (MTP)
+scripts/convertir-fond.py       convert an image into a background (MIP palette)
 scripts/installer-prerequis.sh  requirements setup
 scripts/test.sh                 unit tests in the simulator
 tests/CadranTests.mc            unit tests

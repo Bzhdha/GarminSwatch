@@ -5,6 +5,7 @@ import Toybox.Lang;
 import Toybox.Test;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.WatchUi;
 
 // Tests unitaires du cadran. Compilés seulement avec `monkeyc --unit-test`,
 // exécutés dans le simulateur par `monkeydo <prg> <appareil> -t` (voir scripts/test.sh).
@@ -114,6 +115,10 @@ function testReglagesHorsBornes(logger as Test.Logger) as Boolean {
     Test.assertEqual(Fields.timeSize(), 0);
     P.setValue("accent", 99);
     Test.assertEqual(Fields.accent(), Fields.ACCENT_COLORS[0]);
+    var fond = P.getValue("background");
+    P.setValue("background", 5);
+    Test.assertEqual(Fields.background(), 0);
+    P.setValue("background", fond);
 
     P.setValue("s0", avant[0]);
     P.setValue("layout", avant[1]);
@@ -137,24 +142,37 @@ function testToutesLesDonnees(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// ---------- chaque écran se dessine sans erreur, avec toutes les tailles d'heure ----------
+// ---------- chaque écran se dessine sans erreur : tailles d'heure × fonds (noir, image) ----------
 (:test)
 function testRenduTousLesEcrans(logger as Test.Logger) as Boolean {
     var P = Application.Properties;
-    var avant = [P.getValue("layout"), P.getValue("timeSize")];
+    var avant = [P.getValue("layout"), P.getValue("timeSize"), P.getValue("background")];
     // demi-taille pour ménager la mémoire du cadran ; le dessin se met à l'échelle
     var bmp = Graphics.createBufferedBitmap({:width => 130, :height => 130}).get() as Graphics.BufferedBitmap;
     var dc = bmp.getDc();
     var v = new CadranView();
     for (var l = 0; l < Fields.LAYOUT_NAMES.size(); l++) {
         P.setValue("layout", l);
-        for (var t = 0; t < Fields.TIME_SIZE_NAMES.size(); t++) {
-            P.setValue("timeSize", t);
-            v.onUpdate(dc);
+        for (var f = 0; f < Fields.BACKGROUND_NAMES.size(); f++) {
+            P.setValue("background", f);
+            for (var t = 0; t < Fields.TIME_SIZE_NAMES.size(); t++) {
+                P.setValue("timeSize", t);
+                v.onUpdate(dc);
+            }
         }
         logger.debug("écran " + Fields.LAYOUT_NAMES[l] + " : OK");
     }
     P.setValue("layout", avant[0]);
     P.setValue("timeSize", avant[1]);
+    P.setValue("background", avant[2]);
+    return true;
+}
+
+// ---------- l'image de fond fournie a la taille de l'écran ----------
+(:test)
+function testImageDeFond(logger as Test.Logger) as Boolean {
+    var img = WatchUi.loadResource(Rez.Drawables.Fond);
+    Test.assertEqual(img.getWidth(), 260);
+    Test.assertEqual(img.getHeight(), 260);
     return true;
 }

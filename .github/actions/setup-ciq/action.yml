@@ -23,6 +23,7 @@ runs:
       shell: bash
       run: |
         # version figée : l'appel anonyme à l'API GitHub « latest » échoue quand le quota est atteint
+        # renovate: datasource=github-releases depName=lindell/connect-iq-sdk-manager-cli
         VERSION=0.8.4
         curl -fsSL -L \
           "https://github.com/lindell/connect-iq-sdk-manager-cli/releases/download/v${VERSION}/connect-iq-sdk-manager-cli_${VERSION}_Linux_x86_64.tar.gz" \
@@ -42,7 +43,7 @@ runs:
     # ── SDK ─────────────────────────────────────────────────────────────────
     - name: Cache SDK
       id: cache-sdk
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ~/.Garmin/ConnectIQ/Sdks
         key: ciq-sdk-${{ runner.os }}-${{ hashFiles('manifest.xml') }}
@@ -78,7 +79,7 @@ runs:
     # les polices servent au simulateur (tests)
     - name: Cache devices
       id: cache-devices
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: |
           ~/.Garmin/ConnectIQ/Devices

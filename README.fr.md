@@ -252,6 +252,21 @@ Secrets GitHub nécessaires :
 
 ---
 
+## Sécurité
+
+Deux outils limitent la présence de vulnérabilités connues :
+
+| Outil | Workflow | Quand | Ce qu'il fait |
+|---|---|---|---|
+| **Trivy** | `.github/workflows/securite.yml` | à chaque push et pull request sur `main`, et chaque lundi | analyse le dépôt : vulnérabilités connues, **secrets committés** par erreur, erreurs de configuration. Le rapport complet est publié dans **Security › Code scanning** ; le job **échoue** sur un secret ou une vulnérabilité HAUTE / CRITIQUE corrigeable. |
+| **Renovate** | `.github/workflows/renovate.yml` + `renovate.json` | chaque lundi, et immédiatement pour une alerte de sécurité | ouvre des pull requests de mise à jour des actions GitHub et de `connect-iq-sdk-manager-cli` ; elles passent par la compilation et les tests comme tout changement. Une issue **Dependency Dashboard** liste les mises à jour en attente. |
+
+Toutes les actions GitHub sont **épinglées par empreinte de commit** (`@<sha> # vX.Y.Z`) : un tag déplacé ou détourné ne peut pas changer ce qui s'exécute. Renovate tient ces empreintes à jour. Les workflows tournent en **lecture seule** par défaut.
+
+Activer Renovate (une fois) : créer un **jeton « fine-grained »** limité à ce dépôt (*Settings › Developer settings › Personal access tokens*), avec **Contents**, **Pull requests**, **Issues** et **Workflows** en *Read and write*, puis l'enregistrer comme secret `RENOVATE_TOKEN`. Sans lui, le workflow Renovate s'arrête avec un avertissement. Autre possibilité : installer l'[application GitHub Renovate](https://github.com/apps/renovate) sur le dépôt (et supprimer alors `renovate.yml`).
+
+---
+
 ## Structure du projet
 
 ```
@@ -275,7 +290,10 @@ scripts/installer-prerequis.sh  installation des prérequis
 scripts/test.sh                 tests unitaires dans le simulateur
 tests/CadranTests.mc            tests unitaires
 .github/actions/setup-ciq/      installation du SDK en CI (action commune)
-.github/workflows/build.yml     intégration continue
+.github/workflows/build.yml     intégration continue (compilation, tests, release)
+.github/workflows/securite.yml  analyse de sécurité Trivy
+.github/workflows/renovate.yml  Renovate (mises à jour des dépendances)
+renovate.json                   configuration de Renovate
 ```
 
 ## Limites connues

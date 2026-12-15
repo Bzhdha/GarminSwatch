@@ -254,6 +254,21 @@ Required GitHub secrets:
 
 ---
 
+## Security
+
+Two tools keep known vulnerabilities out of the repository:
+
+| Tool | Workflow | When | What it does |
+|---|---|---|---|
+| **Trivy** | `.github/workflows/securite.yml` | every push and pull request to `main`, and every Monday | scans the repository for known vulnerabilities, **committed secrets** and configuration mistakes. The full report goes to **Security › Code scanning**; the job **fails** on a secret or a fixable HIGH / CRITICAL vulnerability. |
+| **Renovate** | `.github/workflows/renovate.yml` + `renovate.json` | every Monday, and right away for a security alert | opens pull requests to update GitHub Actions and `connect-iq-sdk-manager-cli`; these updates go through the build and tests like any other change. A **Dependency Dashboard** issue lists pending updates. |
+
+All GitHub Actions are **pinned by commit digest** (`@<sha> # vX.Y.Z`): a moved or hijacked tag cannot change what runs. Renovate keeps the digests up to date. Workflows run with **read-only** permissions by default.
+
+Enabling Renovate (once): create a **fine-grained token** limited to this repository (*Settings › Developer settings › Personal access tokens*), with **Contents**, **Pull requests**, **Issues** and **Workflows** set to *Read and write*, then save it as the `RENOVATE_TOKEN` secret. Until then the Renovate workflow stops with a warning. Alternative: install the [Renovate GitHub App](https://github.com/apps/renovate) on the repository (then remove `renovate.yml`).
+
+---
+
 ## Project structure
 
 ```
@@ -277,7 +292,10 @@ scripts/installer-prerequis.sh  requirements setup
 scripts/test.sh                 unit tests in the simulator
 tests/CadranTests.mc            unit tests
 .github/actions/setup-ciq/      SDK setup in CI (shared action)
-.github/workflows/build.yml     continuous integration
+.github/workflows/build.yml     continuous integration (build, tests, release)
+.github/workflows/securite.yml  Trivy security scan
+.github/workflows/renovate.yml  Renovate (dependency updates)
+renovate.json                   Renovate configuration
 ```
 
 ## Known limitations

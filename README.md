@@ -5,7 +5,7 @@
 Cadran Connect IQ pour **Garmin Forerunner 255 Music** (et Forerunner 255), réglable directement sur la montre :
 7 écrans, 38 données au choix, couleurs d'accent et de jauges, petit symbole de saison, prévision barométrique.
 
-Le dépôt contient aussi un **configurateur** web (`configurateur/index.html`) pour essayer une mise en page avant de la régler sur la montre.
+Le dépôt contient aussi un **configurateur** web (`configurateur/index.html`) : aperçu des réglages, conversion d'une image en fond de cadran et, lancé par `scripts/atelier.py`, recompilation du cadran avec ces réglages.
 
 > Ce dépôt contenait auparavant le cadran « Swatch ». Son code reste disponible dans l'historique Git (commit `e7ae25a` et antérieurs).
 
@@ -79,55 +79,48 @@ Les réglages sont enregistrés sur la montre. Un cadran installé à la main (h
 
 ---
 
+## Utiliser le cadran pour soi
+
+Aucune clé ni autorisation Garmin n'est nécessaire : un cadran installé à la main est signé avec une clé RSA que chacun génère sur sa machine. Selon le besoin :
+
+| Je veux… | Il me faut | Comment |
+|---|---|---|
+| **installer le cadran tel quel** | rien | télécharger le `.prg` de sa montre dans les [releases](https://github.com/Bzhdha/GarminSwatch/releases), le copier dans `GARMIN/Apps`, débrancher la montre |
+| **essayer des réglages, convertir une image** | un navigateur | ouvrir `configurateur/index.html` |
+| **mon propre fond, mes réglages, recompiler** | Linux, un compte Garmin gratuit | `scripts/installer-prerequis.sh`, puis `scripts/atelier.py` |
+| **compiler avec la CI de mon fork** | secrets GitHub dans le fork | voir « Intégration continue » |
+
+Pour recompiler :
+
+- **La clé de signature** `developer_key.der` est créée automatiquement par `scripts/build.sh` (et donc par l'atelier) au premier lancement. Elle n'est enregistrée nulle part chez Garmin.
+- **Garder la même clé** pour toutes ses versions : la montre reconnaît alors la mise à jour et garde ses réglages. La sauvegarder, ne jamais la publier.
+- **Le compte Garmin** sert seulement à télécharger les définitions des montres dans le SDK Manager ; le SDK lui-même se télécharge sans compte.
+- **Fork avec CI** : définir `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_AGREEMENT_HASH` et `GARMIN_DEVELOPER_KEY` (sa propre clé, en base64). Sans `GARMIN_DEVELOPER_KEY`, chaque compilation est signée avec une clé temporaire différente : à éviter pour un cadran qu'on met à jour.
+- **Publication sur le Connect IQ Store** : il faut un compte développeur Garmin et un nouvel identifiant d'application (`id` dans `manifest.xml`) ; celui-ci appartient à ce cadran. Inutile pour une installation à la main.
+
+---
+
 ## Prérequis
 
-| Outil | Version testée | Rôle |
-|---|---|---|
-| Linux (Ubuntu) | 26.04 | poste de développement |
-| Java (OpenJDK) | 25 | requis par le compilateur `monkeyc` |
-| SDK Connect IQ | 9.3.1 | compilateur, simulateur et bibliothèques |
-| Fichiers d'appareil et polices | `fr255`, `fr255m` | définition des montres (compilation, simulateur) |
-| Compte Garmin | — | nécessaire pour télécharger les fichiers d'appareil |
-| `openssl` | — | génération de la clé de signature |
-| GNOME / `gio` | — | copie sur la montre en MTP |
-| WebKitGTK 4.1, libsoup 3 | — | SDK Manager et simulateur |
-
-Un script installe et vérifie tout (il ne demande `sudo` que s'il manque des paquets) :
+Ubuntu 24.04 ou plus récent. Un script installe et vérifie tout ; il ne demande `sudo` que s'il manque des paquets :
 
 ```bash
 scripts/installer-prerequis.sh
 ```
 
-Les sections suivantes détaillent ce qu'il fait.
+| Élément | Rôle | Obtention par le script |
+|---|---|---|
+| Java 17 ou plus | compilateur `monkeyc` | paquet `openjdk-21-jre-headless` s'il n'y a pas de Java |
+| `openssl`, `curl`, `unzip`, `python3` | clé de signature, téléchargements | paquets |
+| WebKitGTK 4.1, libsoup 3, libsecret, libusb | SDK Manager et simulateur | paquets |
+| gvfs MTP (`gio`) | copie sur la montre | paquets `gvfs-backends`, `libmtp-runtime` |
+| SDK Connect IQ (le plus récent, 9.3.1 testé) | compilateur, simulateur | téléchargé depuis la liste publique de Garmin, **sans compte** |
+| Définitions `fr255`, `fr255m` et leurs polices | écran, polices et API de chaque montre | le script ouvre le **SDK Manager** ([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)) : se connecter avec un **compte Garmin** gratuit, onglet **Devices** |
+| Pillow (facultatif) | `scripts/convertir-fond.py` | `sudo apt install python3-pil` |
 
-### 1. SDK Connect IQ
+Le simulateur du SDK 9.3.1 démarre directement sur Ubuntu 24.04 et 26.04 ; celui du 9.3.0 exigeait `libwebkit2gtk-4.0`, absente de ces versions.
 
-Le SDK se télécharge sans compte depuis la liste publique de Garmin :
-
-```bash
-curl -s https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
-  | python3 -c "import sys,json; d=json.load(sys.stdin)[-1]; print(d['version'], d['linux'])"
-mkdir -p ~/.Garmin/ConnectIQ/Sdks && cd ~/.Garmin/ConnectIQ/Sdks
-curl -O https://developer.garmin.com/downloads/connect-iq/sdks/<fichier-linux>.zip
-unzip <fichier-linux>.zip -d connectiq-sdk-lin-<version>
-chmod +x connectiq-sdk-lin-<version>/bin/*
-```
-
-### 2. Fichiers d'appareil (Forerunner 255 Music)
-
-Ils exigent une connexion Garmin : utiliser le **SDK Manager** officiel
-([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)), se connecter, puis dans **Devices** télécharger **Forerunner 255 Music**. Ils arrivent dans `~/.Garmin/ConnectIQ/Devices/fr255m/`.
-
-> **Ubuntu 24.04 et plus** : les anciennes versions du SDK Manager réclament `libwebkit2gtk-4.0`, qui n'existe plus.
-> Les versions récentes (novembre 2026 et après) utilisent `libwebkit2gtk-4.1`, présente sur le système.
-> Si l'ancienne version propose de se mettre à jour puis se ferme sans s'installer, décompresser à la main
-> l'archive téléchargée dans `new/connectiq-sdk-manager-linux.zip` par-dessus le dossier du SDK Manager.
-
-Le simulateur du SDK 9.3.1 (décembre 2026) utilise `libwebkit2gtk-4.1` : il démarre directement sur Ubuntu 24.04 et 26.04. Celui du SDK 9.3.0 exigeait `libwebkit2gtk-4.0` et ne démarre pas sur ces versions.
-
-### 3. Clé de signature
-
-`scripts/build.sh` crée `developer_key.der` au premier lancement s'il est absent. Ce fichier est **privé** et exclu du dépôt (`.gitignore`). Garder la même clé d'une compilation à l'autre : la montre conserve ainsi les réglages du cadran lors des mises à jour.
+La clé de signature est créée par `scripts/build.sh` au premier lancement (voir « Utiliser le cadran pour soi »). `developer_key.der` est **privé** et exclu du dépôt (`.gitignore`).
 
 ---
 
@@ -288,6 +281,7 @@ tests/CadranTests.mc            tests unitaires
 ## Limites connues
 
 - Certaines données dépendent du firmware et peuvent rester à `--` sur la FR255 : l'écran **Diagnostic** indique ce que la montre fournit réellement.
+- Le **score de sommeil** n'est pas fourni aux cadrans par le Forerunner 255 : la case reste à `--`.
 - Garmin n'expose pas aux cadrans tiers : statut VFC, charge aiguë, conseils d'entraînement, âge physique, seuil lactique.
 - Les tailles des polices « HOT » (écrans Essentiel et Épuré) dépendent de la montre ; l'heure peut frôler les données voisines.
 - Sur un écran MIP, la couleur du fond n'influe pas sensiblement sur l'autonomie.

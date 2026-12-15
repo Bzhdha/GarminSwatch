@@ -5,7 +5,7 @@
 Connect IQ watch face for the **Garmin Forerunner 255 Music** (and Forerunner 255), configurable directly on the watch:
 7 screens, 38 selectable data fields, accent and gauge colours, a small seasonal symbol, and a barometric forecast.
 
-The repository also includes a web **configurator** (`configurateur/index.html`) to try a layout before setting it up on the watch.
+The repository also includes a web **configurator** (`configurateur/index.html`): settings preview, turning an image into a watch face background and, when started through `scripts/atelier.py`, rebuilding the watch face with those settings.
 
 > This repository previously held the "Swatch" watch face. Its code is still available in the Git history (commit `e7ae25a` and earlier).
 
@@ -81,55 +81,48 @@ Settings are stored on the watch. A sideloaded watch face (not from the Connect 
 
 ---
 
+## Using the watch face yourself
+
+No Garmin key or authorisation is needed: a sideloaded watch face is signed with an RSA key that anyone generates on their own machine. Depending on what you want:
+
+| I want to… | I need | How |
+|---|---|---|
+| **install the watch face as is** | nothing | download your watch's `.prg` from the [releases](https://github.com/Bzhdha/GarminSwatch/releases), copy it to `GARMIN/Apps`, unplug the watch |
+| **try settings, convert an image** | a browser | open `configurateur/index.html` |
+| **my own background, my settings, rebuild** | Linux, a free Garmin account | `scripts/installer-prerequis.sh`, then `scripts/atelier.py` |
+| **build with my fork's CI** | GitHub secrets in the fork | see "Continuous integration" |
+
+To rebuild:
+
+- **The signing key** `developer_key.der` is created automatically by `scripts/build.sh` (and so by the atelier) on first run. It is not registered anywhere at Garmin.
+- **Keep the same key** for all your versions: the watch then recognises the update and keeps its settings. Back it up, never publish it.
+- **The Garmin account** is only used to download the watch definitions in the SDK Manager; the SDK itself downloads without an account.
+- **Fork with CI**: set `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_AGREEMENT_HASH` and `GARMIN_DEVELOPER_KEY` (your own key, base64-encoded). Without `GARMIN_DEVELOPER_KEY`, each build is signed with a different temporary key: avoid this for a watch face you update.
+- **Publishing on the Connect IQ Store**: requires a Garmin developer account and a new application id (`id` in `manifest.xml`); this one belongs to this watch face. Not needed for sideloading.
+
+---
+
 ## Requirements
 
-| Tool | Tested version | Purpose |
-|---|---|---|
-| Linux (Ubuntu) | 26.04 | development machine |
-| Java (OpenJDK) | 25 | required by the `monkeyc` compiler |
-| Connect IQ SDK | 9.3.1 | compiler, simulator and libraries |
-| Device files and fonts | `fr255`, `fr255m` | watch definitions (compiling, simulator) |
-| Garmin account | — | needed to download device files |
-| `openssl` | — | signing key generation |
-| GNOME / `gio` | — | copying to the watch over MTP |
-| WebKitGTK 4.1, libsoup 3 | — | SDK Manager and simulator |
-
-One script installs and checks everything (it only asks for `sudo` when packages are missing):
+Ubuntu 24.04 or later. One script installs and checks everything; it only asks for `sudo` when packages are missing:
 
 ```bash
 scripts/installer-prerequis.sh
 ```
 
-The following sections detail what it does.
+| Item | Purpose | How the script gets it |
+|---|---|---|
+| Java 17 or later | `monkeyc` compiler | `openjdk-21-jre-headless` package if no Java is installed |
+| `openssl`, `curl`, `unzip`, `python3` | signing key, downloads | packages |
+| WebKitGTK 4.1, libsoup 3, libsecret, libusb | SDK Manager and simulator | packages |
+| gvfs MTP (`gio`) | copying to the watch | `gvfs-backends`, `libmtp-runtime` packages |
+| Connect IQ SDK (latest, 9.3.1 tested) | compiler, simulator | downloaded from Garmin's public list, **no account** |
+| `fr255`, `fr255m` definitions and their fonts | screen, fonts and API of each watch | the script opens the **SDK Manager** ([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)): sign in with a free **Garmin account**, **Devices** tab |
+| Pillow (optional) | `scripts/convertir-fond.py` | `sudo apt install python3-pil` |
 
-### 1. Connect IQ SDK
+The SDK 9.3.1 simulator starts directly on Ubuntu 24.04 and 26.04; the 9.3.0 one required `libwebkit2gtk-4.0`, which these versions no longer ship.
 
-The SDK can be downloaded without an account from Garmin's public list:
-
-```bash
-curl -s https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
-  | python3 -c "import sys,json; d=json.load(sys.stdin)[-1]; print(d['version'], d['linux'])"
-mkdir -p ~/.Garmin/ConnectIQ/Sdks && cd ~/.Garmin/ConnectIQ/Sdks
-curl -O https://developer.garmin.com/downloads/connect-iq/sdks/<linux-file>.zip
-unzip <linux-file>.zip -d connectiq-sdk-lin-<version>
-chmod +x connectiq-sdk-lin-<version>/bin/*
-```
-
-### 2. Device files (Forerunner 255 Music)
-
-These require a Garmin login: use the official **SDK Manager**
-([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)), sign in, then download **Forerunner 255 Music** under **Devices**. The files land in `~/.Garmin/ConnectIQ/Devices/fr255m/`.
-
-> **Ubuntu 24.04 and later**: older SDK Manager versions need `libwebkit2gtk-4.0`, which no longer exists.
-> Recent versions (November 2026 onwards) use `libwebkit2gtk-4.1`, which is already installed.
-> If the old version offers to update itself and then closes without installing, unzip the downloaded
-> archive `new/connectiq-sdk-manager-linux.zip` by hand over the SDK Manager folder.
-
-The SDK 9.3.1 simulator (December 2026) uses `libwebkit2gtk-4.1`: it starts directly on Ubuntu 24.04 and 26.04. The SDK 9.3.0 one required `libwebkit2gtk-4.0` and does not start on these versions.
-
-### 3. Signing key
-
-`scripts/build.sh` creates `developer_key.der` on first run if it is missing. This file is **private** and excluded from the repository (`.gitignore`). Keep the same key between builds: the watch then keeps the watch face's settings across updates.
+The signing key is created by `scripts/build.sh` on first run (see "Using the watch face yourself"). `developer_key.der` is **private** and excluded from the repository (`.gitignore`).
 
 ---
 
@@ -290,6 +283,7 @@ tests/CadranTests.mc            unit tests
 ## Known limitations
 
 - Some fields depend on the firmware and may stay at `--` on the FR255: the **Diagnostic** screen shows what the watch actually provides.
+- The **sleep score** is not provided to watch faces by the Forerunner 255: the field stays at `--`.
 - Garmin does not expose to third-party watch faces: HRV status, acute load, training suggestions, fitness age, lactate threshold.
 - The size of the "HOT" number fonts (Essentiel and Épuré screens) depends on the watch; the time may come close to neighbouring fields.
 - On a MIP display, the background colour has no noticeable effect on battery life.

@@ -70,7 +70,8 @@ Maintenir **HAUT (MENU)** › **Cadran de montre** › **Grille Jauges Saison** 
 - **Écran** : choix parmi les 7 mises en page (le menu se reconstruit avec les emplacements de l'écran choisi) ;
 - un réglage par **emplacement** ;
 - **Taille de l'heure** (écran *Grille + jauges* seulement) : Normale, Grande ou Très grande ;
-- **Couleur d'accent** (libellés, centre des aiguilles) et **Couleur des jauges** (arcs, batterie) : 9 couleurs de la palette de l'écran MIP ;
+- **Couleur d'accent** (libellés, centre des aiguilles) et **Couleur des jauges** (arcs, batterie) : 11 couleurs de la palette de l'écran MIP ;
+- **Fond** : Noir ou Image (l'image `resources/drawables/fond.png` intégrée au cadran, voir « Image de fond ») ;
 - **Symbole de saison** : activé / désactivé ;
 - **Diagnostic** : liste toutes les données que la montre expose aux cadrans, avec leur valeur du moment.
 
@@ -157,13 +158,60 @@ Les fichiers `.prg` déjà compilés sont joints à chaque [release GitHub](../.
 
 ## Configurateur web
 
-`configurateur/index.html` est une page autonome (aucune installation) : ouvrir le fichier dans un navigateur.
+Deux façons de l'ouvrir :
+
+| | Commande | Possibilités |
+|---|---|---|
+| **Aperçu seul** | ouvrir `configurateur/index.html` dans un navigateur | réglages, aperçu, conversion d'image, récapitulatif |
+| **Atelier** | `scripts/atelier.py`, puis http://127.0.0.1:8255/ | tout l'aperçu, plus **Recompiler avec ces réglages**, installation sur la montre et ouverture dans le simulateur |
 
 - aperçu rond 260×260 px à l'heure courante ;
-- les 7 écrans, les données par emplacement, la couleur d'accent, fond noir / blanc / saisonnier, 12 h / 24 h ;
+- les 7 écrans, les données par emplacement, la couleur d'accent, fond noir / blanc / saisonnier / image, 12 h / 24 h ;
+- conversion d'une image en fond de cadran (voir ci-dessous) ;
 - récapitulatif à copier.
 
-C'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose les 38 données du cadran, avec les mêmes libellés que sur la montre.
+Ouvert seul, c'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose les 38 données du cadran, avec les mêmes libellés que sur la montre.
+
+### Recompiler depuis l'atelier
+
+`scripts/atelier.py` sert le configurateur et compile à la demande (Python 3, bibliothèque standard, n'écoute que sur 127.0.0.1). Une fois les réglages satisfaisants, la section **Compiler le cadran** :
+
+1. traduit l'aperçu en réglages de la montre : écran, donnée de chaque emplacement, couleur d'accent (reprise pour les jauges), taille de l'heure, fond (noir, saison, image) ;
+2. si une image a été choisie, écrit `resources/drawables/fond.png` (l'ancienne est gardée dans `bin/fond-precedent.png`) ;
+3. génère `source/Atelier.mc`, qui contient ces réglages et une estampille ;
+4. lance `scripts/build.sh` pour les montres cochées, affiche le journal et propose les `.prg` ;
+5. propose **Installer sur la montre** (`scripts/install.sh`, montre branchée en USB) et, si le simulateur Connect IQ démarre sur la machine (SDK 9.3.1 et plus), **Simulateur**.
+
+Une montre **garde ses réglages** quand on réinstalle un cadran : de nouvelles valeurs par défaut ne suffiraient pas. Au démarrage, le cadran compare donc l'estampille d'`Atelier.mc` à celle qu'il a mémorisée et applique les réglages **une seule fois**. On peut ensuite les modifier sur la montre comme d'habitude.
+
+Ce que la montre ne reprend pas : le fond blanc (elle affiche du noir), un thème de saison forcé (elle suit la date), le format 12 h / 24 h (réglage système). La page le signale avant la compilation.
+
+`source/Atelier.mc` et `fond.png` sont des fichiers du dépôt : `git status` montre les changements faits par l'atelier ; les committer pour les garder, `git checkout -- source/Atelier.mc resources/drawables/fond.png` pour revenir en arrière.
+
+### Image de fond
+
+L'écran MIP du Forerunner 255 n'affiche que **64 couleurs** (chaque canal rouge, vert, bleu vaut 00, 55, AA ou FF), dont **4 gris**. Une photo doit donc être convertie avant de servir de fond.
+
+Garmin ne permet pas d'envoyer une image à un cadran installé à la main : l'image est **intégrée au cadran à la compilation**. Le cadran en fournit une par défaut (ciel de nuit).
+
+1. Dans le configurateur, **Fond › Image**, puis **Choisir une image…**.
+2. Régler la conversion ; l'aperçu montre le résultat exact, pixel pour pixel :
+   - **64 couleurs** ou **4 niveaux de gris** ;
+   - **Tramage** (Floyd-Steinberg) : simule les teintes intermédiaires par un motif de points ; sans tramage, aplats ;
+   - **Assombrir** (0 à 80 %) : garde l'heure et les données, écrites en blanc, lisibles ;
+   - **Zoom** et **cadrage** horizontal / vertical : l'image est recadrée en carré 260×260.
+3. Dans l'atelier : **Recompiler avec ces réglages**, puis **Installer sur la montre** ; c'est tout.
+   Sans l'atelier : **Télécharger fond.png**, le placer dans `resources/drawables/fond.png`, recompiler (`scripts/build.sh`), installer (`scripts/install.sh`), puis sur la montre **Personnaliser › Fond › Image**.
+
+Sans navigateur, le même calcul en ligne de commande (Pillow requis : `python3-pil`). Le configurateur affiche la commande correspondant à ses réglages :
+
+```bash
+scripts/convertir-fond.py photo.jpg --assombrir 30                   # 64 couleurs, tramage
+scripts/convertir-fond.py photo.jpg --gris --zoom 1.4 --y -0.3       # 4 gris, recadrée
+scripts/convertir-fond.py photo.jpg --sans-tramage -o /tmp/essai.png
+```
+
+Dans le simulateur Connect IQ, le fond se choisit par **File › Edit Persistent Storage › Edit Application.Properties** (`background` : 0 noir, 1 image).
 
 ---
 
@@ -191,7 +239,9 @@ Ils sont dans `tests/CadranTests.mc`, annotés `(:test)` : ils ne sont compilés
 | `testSaisons` | changement de symbole aux dates limites de chaque saison |
 | `testReglagesHorsBornes` | un réglage invalide revient à sa valeur par défaut |
 | `testToutesLesDonnees` | chacune des données du catalogue se lit sans erreur |
-| `testRenduTousLesEcrans` | les 7 écrans se dessinent sans erreur, avec les 3 tailles d'heure |
+| `testRenduTousLesEcrans` | les 7 écrans se dessinent sans erreur, avec les 3 tailles d'heure et les 2 fonds (noir, image) |
+| `testImageDeFond` | l'image de fond intégrée mesure 260×260 |
+| `testReglagesAtelier` | les réglages d'`Atelier.mc` existent et ne s'appliquent qu'une fois |
 
 En local, sur une machine où le simulateur démarre :
 
@@ -225,6 +275,9 @@ source/
 configurateur/index.html        configurateur web autonome
 scripts/build.sh                compilation
 scripts/install.sh              copie sur la montre (MTP)
+scripts/convertir-fond.py       conversion d'une image en fond (palette MIP)
+scripts/atelier.py              serveur local : configurateur + recompilation
+source/Atelier.mc               réglages issus du configurateur (générés par l'atelier)
 scripts/installer-prerequis.sh  installation des prérequis
 scripts/test.sh                 tests unitaires dans le simulateur
 tests/CadranTests.mc            tests unitaires

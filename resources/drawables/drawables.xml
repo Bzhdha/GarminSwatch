@@ -1,3 +1,6 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
+    <!-- fond du réglage « Fond › Image » : 260×260, à préparer avec le configurateur
+         (déjà dans la palette de l'écran, d'où l'absence de tramage à la compilation) -->
+    <bitmap id="Fond" filename="fond.png" dithering="none"/>
 </drawables>

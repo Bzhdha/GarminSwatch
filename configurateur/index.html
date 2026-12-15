@@ -53,8 +53,24 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 .recap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:var(--f-mono);font-size:.82rem;white-space:pre-wrap;overflow-x:auto;margin:0}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .btn{font:inherit;font-weight:600;padding:8px 14px;border-radius:6px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}
 .toast{font-size:.85rem;color:var(--muted)}
+.imgtools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center}
+@media (max-width:520px){.imgtools{grid-template-columns:minmax(0,1fr)}}
+.imgtools label:not(.btn){font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.imgtools input[type=range]{width:100%;accent-color:var(--accent)}
+.imgtools .full{grid-column:1/-1}
+.imgtools output{font-family:var(--f-mono);color:var(--fg)}
+.cmd{font-family:var(--f-mono);font-size:.75rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre;margin:6px 0 0}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.compile{display:flex;flex-direction:column;gap:10px}
+.compile .devs{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}
+.compile .devs label{display:flex;gap:6px;align-items:center}
+.log{background:#0d0f11;color:#cfd6dd;border-radius:8px;padding:10px 12px;font-family:var(--f-mono);font-size:.75rem;white-space:pre-wrap;max-height:260px;overflow:auto;margin:0}
+.log.ok{border-left:4px solid #2fa84f}.log.err{border-left:4px solid #e0413a}
+.links{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.links a{color:var(--accent);font-weight:600}
 .note{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
 .note p{margin:0 0 6px}
 </style>
@@ -96,6 +112,29 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
         <div>
           <h2>Heure</h2>
           <div class="toggles" id="timeToggle"></div>
+          <div class="toggles" id="timeSizeToggle" style="margin-top:6px"></div>
+        </div>
+      </section>
+
+      <section id="imgSection" hidden>
+        <h2>Image de fond</h2>
+        <div class="imgtools">
+          <div class="full actions" style="margin-top:0">
+            <label class="btn" for="imgFile" style="display:inline-block;cursor:pointer">Choisir une image…</label>
+            <input type="file" id="imgFile" accept="image/*">
+            <button class="btn ghost" id="imgDownload" type="button">Télécharger fond.png</button>
+            <span class="toast" id="imgName"></span>
+          </div>
+          <div class="full toggles" id="imgMode"></div>
+          <div><label for="imgDark">Assombrir <output id="imgDarkV"></output></label><input type="range" id="imgDark" min="0" max="80" step="5"></div>
+          <div><label for="imgZoom">Zoom <output id="imgZoomV"></output></label><input type="range" id="imgZoom" min="1" max="3" step="0.05"></div>
+          <div><label for="imgX">Cadrage horizontal <output id="imgXV"></output></label><input type="range" id="imgX" min="-1" max="1" step="0.05"></div>
+          <div><label for="imgY">Cadrage vertical <output id="imgYV"></output></label><input type="range" id="imgY" min="-1" max="1" step="0.05"></div>
+          <div class="full note" style="border:0;padding:0">
+            <p>L'image est recadrée en 260×260 puis réduite aux couleurs que l'écran MIP sait afficher : <b>64 couleurs</b> (chaque canal vaut 00, 55, AA ou FF) ou <b>4 gris</b>. Le tramage simule les teintes intermédiaires ; « Assombrir » garde les chiffres blancs lisibles.</p>
+            <p>Pour l'utiliser sur la montre : enregistre le fichier sous <code>resources/drawables/fond.png</code>, recompile (<code>scripts/build.sh</code>), installe (<code>scripts/install.sh</code>), puis <b>Personnaliser › Fond › Image</b>. Commande équivalente :</p>
+            <pre class="cmd" id="imgCmd"></pre>
+          </div>
         </div>
       </section>
 
@@ -106,6 +145,25 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
           <button class="btn" id="copy" type="button">Copier le récapitulatif</button>
           <button class="btn ghost" id="reset" type="button">Réinitialiser</button>
           <span class="toast" id="toast" role="status"></span>
+        </div>
+      </section>
+
+      <section class="compile" id="compileSection">
+        <h2>Compiler le cadran</h2>
+        <div id="compileOff" class="note" style="border:0;padding:0">
+          <p>Pour recompiler le cadran avec ces réglages depuis cette page, ouvre-la par l'atelier :</p>
+          <pre class="cmd">scripts/atelier.py      # puis http://127.0.0.1:8255/</pre>
+        </div>
+        <div id="compileOn" hidden>
+          <p class="note" style="border:0;padding:0;margin:0">Les réglages ci-dessus<span id="compileImg"></span> sont intégrés au cadran et appliqués <b>une fois</b> à son premier démarrage ; tu pourras ensuite les modifier sur la montre. <span id="compileSdk"></span></p>
+          <div class="devs" id="compileDevs"></div>
+          <div class="actions" style="margin-top:0">
+            <button class="btn" id="compileBtn" type="button">Recompiler avec ces réglages</button>
+            <span class="toast" id="compileState" role="status"></span>
+          </div>
+          <p class="toast" id="compileWarn"></p>
+          <pre class="log" id="compileLog" hidden></pre>
+          <div class="links" id="compileLinks"></div>
         </div>
       </section>
 
@@ -165,26 +223,26 @@ const F = Object.fromEntries(FIELDS.map(f=>[f.id,f]));
 
 /* kind: value = icône + valeur ; arc = jauge sur le bord (données en % seulement) */
 const LAYOUTS = [
-  {id:'essentiel', n:'Essentiel', d:'3 données', mode:'digital', time:{y:148,s:86},
-   slots:[{k:'value',x:130,y:66,pos:'haut'},{k:'value',x:84,y:206,pos:'bas gauche'},{k:'value',x:176,y:206,pos:'bas droite'}],
+  {id:'essentiel', wl:1, n:'Essentiel', d:'3 données', mode:'digital', time:{y:148,s:86},
+   slots:[{k:'value',x:130,y:66,pos:'haut',w:2},{k:'value',x:84,y:206,pos:'bas gauche',w:5},{k:'value',x:176,y:206,pos:'bas droite',w:6}],
    def:['date','bb','hr']},
-  {id:'jauges', n:'Jauges', d:'2 arcs + 2 données', mode:'digital', time:{y:146,s:62},
-   slots:[{k:'arc',side:'L',pos:'arc gauche'},{k:'arc',side:'R',pos:'arc droit'},{k:'value',x:130,y:68,pos:'haut'},{k:'value',x:130,y:204,pos:'bas'}],
+  {id:'jauges', wl:2, n:'Jauges', d:'2 arcs + 2 données', mode:'digital', time:{y:146,s:62},
+   slots:[{k:'arc',side:'L',pos:'arc gauche',w:0},{k:'arc',side:'R',pos:'arc droit',w:1},{k:'value',x:130,y:68,pos:'haut',w:2},{k:'value',x:130,y:204,pos:'bas',w:5}],
    def:['bb','steps','date','hr']},
-  {id:'grille', n:'Grille', d:'4 données', mode:'digital', time:{y:112,s:72},
-   slots:[{k:'value',x:88,y:160,pos:'milieu gauche'},{k:'value',x:172,y:160,pos:'milieu droite'},{k:'value',x:88,y:208,pos:'bas gauche'},{k:'value',x:172,y:208,pos:'bas droite'}],
+  {id:'grille', wl:3, n:'Grille', d:'4 données', mode:'digital', time:{y:112,s:72},
+   slots:[{k:'value',x:88,y:160,pos:'milieu gauche',w:3},{k:'value',x:172,y:160,pos:'milieu droite',w:4},{k:'value',x:88,y:208,pos:'bas gauche',w:5},{k:'value',x:172,y:208,pos:'bas droite',w:6}],
    def:['bb','hr','steps','weather']},
-  {id:'grillejauges', n:'Grille + jauges', d:'2 arcs + 4 données', mode:'digital', time:{y:110,s:62},
-   slots:[{k:'arc',side:'L',pos:'arc gauche'},{k:'arc',side:'R',pos:'arc droit'},{k:'value',x:92,y:162,pos:'milieu gauche'},{k:'value',x:168,y:162,pos:'milieu droite'},{k:'value',x:92,y:208,pos:'bas gauche'},{k:'value',x:168,y:208,pos:'bas droite'},{k:'value',x:130,y:64,pos:'au-dessus de l\'heure'}],
+  {id:'grillejauges', wl:0, n:'Grille + jauges', d:'2 arcs + 4 données', mode:'digital', time:{y:110,s:62},
+   slots:[{k:'arc',side:'L',pos:'arc gauche',w:0},{k:'arc',side:'R',pos:'arc droit',w:1},{k:'value',x:92,y:162,pos:'milieu gauche',w:3},{k:'value',x:168,y:162,pos:'milieu droite',w:4},{k:'value',x:92,y:208,pos:'bas gauche',w:5},{k:'value',x:168,y:208,pos:'bas droite',w:6},{k:'value',x:130,y:64,pos:'au-dessus de l\'heure',w:2}],
    battery:true, def:['bb','steps','hr','stress','recov','weather','date']},
-  {id:'epure', n:'Épuré', d:'1 donnée', mode:'digital', time:{y:150,s:104},
-   slots:[{k:'value',x:130,y:204,pos:'bas'}],
+  {id:'epure', wl:4, n:'Épuré', d:'1 donnée', mode:'digital', time:{y:150,s:104},
+   slots:[{k:'value',x:130,y:204,pos:'bas',w:5}],
    def:['date']},
-  {id:'analog', n:'Analogique', d:'4 données', mode:'analog',
-   slots:[{k:'value',x:130,y:84,pos:'haut'},{k:'value',x:72,y:136,pos:'gauche'},{k:'value',x:188,y:136,pos:'droite'},{k:'value',x:130,y:190,pos:'bas'}],
+  {id:'analog', wl:5, n:'Analogique', d:'4 données', mode:'analog',
+   slots:[{k:'value',x:130,y:84,pos:'haut',w:2},{k:'value',x:72,y:136,pos:'gauche',w:3},{k:'value',x:188,y:136,pos:'droite',w:4},{k:'value',x:130,y:190,pos:'bas',w:5}],
    def:['date','bb','hr','steps']},
-  {id:'analogarc', n:'Analog. jauge', d:'1 arc + 2 données', mode:'analog',
-   slots:[{k:'arc',side:'B',pos:'arc bas'},{k:'value',x:130,y:84,pos:'haut'},{k:'value',x:130,y:186,pos:'bas'}],
+  {id:'analogarc', wl:6, n:'Analog. jauge', d:'1 arc + 2 données', mode:'analog',
+   slots:[{k:'arc',side:'B',pos:'arc bas',w:7},{k:'value',x:130,y:84,pos:'haut',w:2},{k:'value',x:130,y:186,pos:'bas',w:5}],
    def:['bat','date','bb']}
 ];
 const L = Object.fromEntries(LAYOUTS.map(l=>[l.id,l]));
@@ -255,9 +313,10 @@ const SEASONS = {
 const curSeason = ()=> st.season && st.season!=='auto' && SEASONS[st.season] ? st.season : seasonAuto();
 
 const KEY='fr255-cadran-v1';
-const defaults = ()=>({layout:'essentiel', fields:{}, accent:'#FF5500', bg:'black', season:'auto', h24:true});
+const defaults = ()=>({layout:'essentiel', fields:{}, accent:'#FF5500', bg:'black', season:'auto', h24:true, timeSize:0,
+  img:{src:null, out:null, name:'', gray:false, dither:true, dark:25, zoom:1, x:0, y:0}});
 let st = defaults();
-try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&L[s.layout]) st={...st,...s}; }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&L[s.layout]) st={...st,...s,img:{...st.img,...(s.img||{})}}; }catch(e){}
 const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){} };
 
 const fieldsFor = lid => { const lay=L[lid]; if(!st.fields[lid]) st.fields[lid]=[...lay.def]; const a=st.fields[lid]; lay.def.forEach((d,i)=>{ if(!F[a[i]]) a[i]=d; }); return a; };
@@ -275,6 +334,7 @@ function render(){
   const dim = light ? '#555555' : '#AAAAAA';
   const track = light ? '#AAAAAA' : '#555555';
   const bg = seas ? seas.bg : light ? '#FFFFFF' : '#000000';
+  const imgHref = st.bg==='image' ? (st.img.out || DEFAULT_FOND) : null;
   const deco = seas ? seas.deco(lay) : '';
   const now=new Date();
   let h=now.getHours(), m=now.getMinutes();
@@ -284,10 +344,11 @@ function render(){
     <defs><clipPath id="c"><circle cx="130" cy="130" r="130"/></clipPath></defs>
     <circle cx="130" cy="130" r="141" fill="#2a2d31"/>
     <circle cx="130" cy="130" r="136" fill="#3b3f44"/>
-    <g clip-path="url(#c)"><rect x="0" y="0" width="260" height="260" fill="${bg}"/>${deco}`;
+    <g clip-path="url(#c)"><rect x="0" y="0" width="260" height="260" fill="${bg}"/>${deco}${imgHref?`<image href="${imgHref}" x="0" y="0" width="260" height="260" style="image-rendering:pixelated"/>`:''}`;
 
   if(lay.mode==='digital'){
-    out += `<text x="130" y="${lay.time.y}" text-anchor="middle" dominant-baseline="middle" fill="${fg}" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="${lay.time.s}" style="font-variant-numeric:tabular-nums">${time}</text>`;
+    const ts = lay.id==='grillejauges' ? lay.time.s*[1,1.2,1.42][st.timeSize||0] : lay.time.s;
+    out += `<text x="130" y="${lay.time.y}" text-anchor="middle" dominant-baseline="middle" fill="${fg}" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="${ts}" style="font-variant-numeric:tabular-nums">${time}</text>`;
     if(!st.h24) out += `<text x="${130+lay.time.s*1.05}" y="${lay.time.y-lay.time.s*0.25}" fill="${st.accent}" font-family="Barlow Condensed, sans-serif" font-size="14" font-weight="600" text-anchor="middle">${h<12?'AM':'PM'}</text>`;
   } else {
     const gap=lay.slots.some(x=>x.side==='B');
@@ -364,15 +425,196 @@ function buildControls(){
   sw.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.accent=b.dataset.c; save(); buildControls(); update();};
 
   const bt=document.getElementById('bgToggle');
-  bt.innerHTML=[['black','Noir'],['white','Blanc'],['season','Saison']].map(([v,n])=>`<button type="button" id="bg-${v}" data-v="${v}" aria-pressed="${st.bg===v}">${n}</button>`).join('')
+  bt.innerHTML=[['black','Noir'],['white','Blanc'],['season','Saison'],['image','Image']].map(([v,n])=>`<button type="button" id="bg-${v}" data-v="${v}" aria-pressed="${st.bg===v}">${n}</button>`).join('')
     + (st.bg==='season' ? `<select id="seasonSel" aria-label="Thème de saison" style="width:auto">${[['auto',`Auto (${SEASONS[seasonAuto()].n})`],...Object.entries(SEASONS).map(([k,v])=>[k,v.n])].map(([k,n])=>`<option value="${k}" ${(st.season||'auto')===k?'selected':''}>${n}</option>`).join('')}</select>` : '');
   const ss=document.getElementById('seasonSel'); if(ss) ss.onchange=()=>{ st.season=ss.value; save(); update(); };
   bt.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.bg=b.dataset.v; save(); buildControls(); update();};
 
+  buildImageControls();
+
   const tt=document.getElementById('timeToggle');
   tt.innerHTML=[[true,'24 h'],[false,'12 h']].map(([v,n])=>`<button type="button" id="t-${n.replace(' ','')}" data-v="${v}" aria-pressed="${st.h24===v}">${n}</button>`).join('');
   tt.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.h24=b.dataset.v==='true'; save(); buildControls(); update();};
+
+  const tz=document.getElementById('timeSizeToggle');
+  tz.hidden = st.layout!=='grillejauges';
+  tz.innerHTML=['Normale','Grande','Très grande'].map((n,i)=>`<button type="button" id="ts-${i}" data-v="${i}" aria-pressed="${(st.timeSize||0)===i}">${n}</button>`).join('');
+  tz.onclick=e=>{const b=e.target.closest('button'); if(!b) return; st.timeSize=+b.dataset.v; save(); buildControls(); update();};
 }
+/* ---------- image de fond : conversion vers la palette MIP (même calcul que scripts/convertir-fond.py) ---------- */
+const DEFAULT_FOND = '../resources/drawables/fond.png';   // l'image compilée dans le cadran
+const LEVELS=[0,85,170,255];
+const nearLevel = v => LEVELS[Math.min(3,Math.max(0,Math.round(v/85)))];
+let srcImage = null;   // image source décodée
+
+function convertImage(img, o){
+  const T=260, c=document.createElement('canvas'); c.width=c.height=T;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  const s=Math.max(T/img.naturalWidth, T/img.naturalHeight)*o.zoom;
+  const nw=Math.max(T,Math.round(img.naturalWidth*s)), nh=Math.max(T,Math.round(img.naturalHeight*s));
+  const x=Math.round((nw-T)/2*(1+o.x)), y=Math.round((nh-T)/2*(1+o.y));
+  g.imageSmoothingQuality='high';
+  g.drawImage(img,-x,-y,nw,nh);
+  const id=g.getImageData(0,0,T,T), d=id.data, f=new Float32Array(T*T*3), k=1-o.dark/100;
+  for(let i=0;i<T*T;i++){
+    let r=d[i*4], gg=d[i*4+1], b=d[i*4+2];
+    if(o.gray){ r=gg=b=0.299*r+0.587*gg+0.114*b; }
+    f[i*3]=r*k; f[i*3+1]=gg*k; f[i*3+2]=b*k;
+  }
+  const spread=(px,py,e,w)=>{ if(px<0||px>=T||py>=T) return; const j=(py*T+px)*3; f[j]+=e[0]*w; f[j+1]+=e[1]*w; f[j+2]+=e[2]*w; };
+  for(let py=0;py<T;py++) for(let px=0;px<T;px++){
+    const i=py*T+px, old=[f[i*3],f[i*3+1],f[i*3+2]];
+    let nw3=old.map(nearLevel); if(o.gray) nw3=[nw3[0],nw3[0],nw3[0]];
+    d[i*4]=nw3[0]; d[i*4+1]=nw3[1]; d[i*4+2]=nw3[2]; d[i*4+3]=255;
+    if(!o.dither) continue;
+    const e=[old[0]-nw3[0],old[1]-nw3[1],old[2]-nw3[2]];
+    spread(px+1,py,e,7/16); spread(px-1,py+1,e,3/16); spread(px,py+1,e,5/16); spread(px+1,py+1,e,1/16);
+  }
+  g.putImageData(id,0,0);
+  return c;
+}
+
+function reconvert(){
+  if(!srcImage) return;
+  st.img.out = convertImage(srcImage, st.img).toDataURL('image/png');
+  save(); update(); refreshImageInfo();
+}
+let reconvertTimer=null;
+const reconvertSoon=()=>{ clearTimeout(reconvertTimer); reconvertTimer=setTimeout(reconvert,60); };
+
+function loadSource(dataUrl){
+  const im=new Image();
+  im.onload=()=>{ srcImage=im; reconvert(); };
+  im.src=dataUrl;
+}
+
+/* la source est réduite (côté max 780 px) pour rester enregistrable dans le navigateur */
+function onFileChosen(file){
+  if(!file) return;
+  const url=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{
+    const m=780, s=Math.min(1, m/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*s); c.height=Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);
+    st.img.src=c.toDataURL('image/jpeg',0.9); st.img.name=file.name;
+    st.img.zoom=1; st.img.x=0; st.img.y=0;
+    loadSource(st.img.src);
+  };
+  im.onerror=()=>{ URL.revokeObjectURL(url); document.getElementById('imgName').textContent='Image illisible.'; };
+  im.src=url;
+}
+
+function refreshImageInfo(){
+  const o=st.img;
+  document.getElementById('imgName').textContent = o.out ? `${o.name} → 260×260` : 'Image fournie avec le cadran';
+  document.getElementById('imgDownload').disabled = !o.out;
+  document.getElementById('imgCmd').textContent =
+    `scripts/convertir-fond.py "${o.name||'mon-image.jpg'}"${o.gray?' --gris':''}${o.dither?'':' --sans-tramage'}`
+    + `${o.dark?` --assombrir ${o.dark}`:''}${o.zoom!=1?` --zoom ${o.zoom}`:''}${o.x?` --x ${o.x}`:''}${o.y?` --y ${o.y}`:''}`;
+  [['imgDark',o.dark,v=>v+' %'],['imgZoom',o.zoom,v=>'×'+(+v).toFixed(2)],['imgX',o.x,v=>(+v).toFixed(2)],['imgY',o.y,v=>(+v).toFixed(2)]]
+    .forEach(([id,v,fmt])=>{ document.getElementById(id).value=v; document.getElementById(id+'V').textContent=fmt(v); });
+  const geo=!srcImage; ['imgZoom','imgX','imgY','imgDark'].forEach(id=>document.getElementById(id).disabled=geo);
+}
+
+function buildImageControls(){
+  document.getElementById('imgSection').hidden = st.bg!=='image';
+  const mm=document.getElementById('imgMode'), o=st.img;
+  mm.innerHTML=[['color','64 couleurs',!o.gray],['gray','4 niveaux de gris',o.gray],['dither','Tramage',o.dither]]
+    .map(([v,n,on])=>`<button type="button" id="img-${v}" data-v="${v}" aria-pressed="${on}">${n}</button>`).join('');
+  mm.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.v==='dither') o.dither=!o.dither; else o.gray = b.dataset.v==='gray';
+    save(); buildImageControls(); reconvert(); };
+  refreshImageInfo();
+}
+
+function initImageInputs(){
+  document.getElementById('imgFile').onchange=e=>{ onFileChosen(e.target.files[0]); e.target.value=''; };
+  [['imgDark','dark'],['imgZoom','zoom'],['imgX','x'],['imgY','y']].forEach(([id,key])=>{
+    document.getElementById(id).oninput=e=>{ st.img[key]=+e.target.value; refreshImageInfo(); reconvertSoon(); };
+  });
+  document.getElementById('imgDownload').onclick=()=>{
+    if(!st.img.out) return;
+    const a=document.createElement('a'); a.href=st.img.out; a.download='fond.png'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  if(st.img.src) loadSource(st.img.src);
+}
+
+/* ---------- compilation via l'atelier local (scripts/atelier.py) ---------- */
+/* ordre des couleurs sur la montre (Fields.ACCENT_COLORS) */
+const WATCH_ACCENTS=['#FF5500','#FFAA00','#FFFF00','#55FF00','#00FFAA','#00AAFF','#AA55FF','#FF0055','#FFFFFF','#5555FF','#FF0000'];
+let atelier=null;
+
+/* réglages de la montre (resources/properties/properties.xml) correspondant à l'aperçu */
+function watchSettings(){
+  const lay=L[st.layout], sel=fieldsFor(st.layout), warn=[];
+  const props={layout:lay.wl};
+  lay.slots.forEach((s,i)=>{ const f=F[sel[i]]||F.none; props['s'+s.w] = f.id==='none' ? 0 : FIELDS.indexOf(f)+1; });
+  const ai=Math.max(0, WATCH_ACCENTS.indexOf(st.accent.toUpperCase()));
+  props.accent=ai; props.gauge=ai;
+  props.timeSize = st.timeSize||0;
+  props.background = st.bg==='image' ? 1 : 0;
+  props.season = st.bg==='season';
+  if(st.bg==='white') warn.push('Fond blanc : la montre ne le propose pas, il sera noir.');
+  if(st.bg==='season' && (st.season||'auto')!=='auto') warn.push('La montre choisit la saison selon la date : le thème forcé n\'est pas repris.');
+  warn.push('Le format 12 h / 24 h suit le réglage système de la montre.');
+  return {props, warn, image: st.bg==='image' && st.img.out ? st.img.out : null};
+}
+
+async function api(path, body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({ok:false,erreur:'réponse illisible'}));
+  if(!r.ok && !j.erreur) j.erreur='erreur '+r.status;
+  return j;
+}
+
+function showLog(text, ok){
+  const lg=document.getElementById('compileLog');
+  lg.hidden=false; lg.textContent=text; lg.className='log '+(ok?'ok':'err'); lg.scrollTop=lg.scrollHeight;
+}
+
+function refreshCompile(){
+  if(!atelier) return;
+  const w=watchSettings();
+  document.getElementById('compileImg').textContent = w.image ? ' et ton image de fond' : (st.bg==='image' ? ' et l\'image de fond actuelle' : '');
+  document.getElementById('compileWarn').textContent = w.warn.join(' ');
+}
+
+async function initAtelier(){
+  if(!location.protocol.startsWith('http')) return;
+  try{ const r=await fetch('/api/etat',{cache:'no-store'}); if(!r.ok) return; atelier=await r.json(); }catch(e){ return; }
+  if(!atelier.atelier) return;
+  document.getElementById('compileOff').hidden=true;
+  document.getElementById('compileOn').hidden=false;
+  document.getElementById('compileSdk').textContent = atelier.sdk ? `SDK : ${atelier.sdk}.` : 'SDK Connect IQ introuvable : lancer scripts/installer-prerequis.sh.';
+  document.getElementById('compileDevs').innerHTML = atelier.appareils.map(d=>`<label><input type="checkbox" value="${esc(d)}" checked> ${esc(d)}</label>`).join('');
+  document.getElementById('compileBtn').onclick=compileNow;
+  refreshCompile();
+}
+
+async function compileNow(){
+  const devs=[...document.querySelectorAll('#compileDevs input:checked')].map(i=>i.value);
+  const stt=document.getElementById('compileState'), btn=document.getElementById('compileBtn'), links=document.getElementById('compileLinks');
+  if(!devs.length){ stt.textContent='Coche au moins une montre.'; return; }
+  const w=watchSettings();
+  btn.disabled=true; links.innerHTML=''; stt.textContent='Compilation en cours…'; showLog('…', true);
+  try{
+    const j=await api('/api/compiler',{proprietes:w.props, image:w.image, appareils:devs});
+    if(j.erreur){ showLog(j.erreur,false); stt.textContent='Échec.'; return; }
+    showLog(j.journal, j.ok);
+    stt.textContent = j.ok ? 'Cadran recompilé.' : 'Échec de la compilation (voir le journal).';
+    links.innerHTML = j.fichiers.map(f=>`<a href="/${esc(f)}" download>${esc(f.split('/').pop())}</a>`).join('')
+      + j.fichiers.map(f=>{ const d=f.match(/GrilleJauges-(\w+)\.prg/)[1];
+          return `<button class="btn ghost" type="button" data-act="installer" data-d="${esc(d)}">Installer sur la montre (${esc(d)})</button>`
+            + (atelier.simulateur?`<button class="btn ghost" type="button" data-act="simulateur" data-d="${esc(d)}">Simulateur (${esc(d)})</button>`:''); }).join('');
+    links.onclick=async e=>{ const b=e.target.closest('button'); if(!b) return;
+      b.disabled=true; stt.textContent = b.dataset.act==='installer' ? 'Copie sur la montre…' : 'Lancement du simulateur…';
+      const r=await api('/api/'+b.dataset.act,{appareils:[b.dataset.d]});
+      showLog(r.erreur||r.journal, !r.erreur && r.ok); stt.textContent = (!r.erreur && r.ok) ? 'Fait.' : 'Échec.'; b.disabled=false; };
+  }catch(e){ showLog('Atelier injoignable : '+e.message+'\nscripts/atelier.py tourne-t-il toujours ?', false); stt.textContent='Échec.'; }
+  finally{ btn.disabled=false; }
+}
+
 function markSlot(){ document.querySelectorAll('.slot').forEach(el=>el.classList.toggle('hl', +el.dataset.i===hl)); }
 
 function recapText(){
@@ -381,14 +623,14 @@ function recapText(){
   const lines = [
     `Cadran      : ${lay.n} (${lay.mode==='digital'?'numérique':'analogique'})`,
     `Accent      : ${name} ${st.accent}`,
-    `Fond        : ${st.bg==='season'?`saisonnier — ${SEASONS[curSeason()].n}${(st.season||'auto')==='auto'?' (auto)':''}`:st.bg==='black'?'noir':'blanc'}`,
-    `Heure       : ${st.h24?'24 h':'12 h'}`,
+    `Fond        : ${st.bg==='season'?`saisonnier — ${SEASONS[curSeason()].n}${(st.season||'auto')==='auto'?' (auto)':''}`:st.bg==='image'?`image ${st.img.out?`« ${st.img.name} »`:'fournie avec le cadran'} — ${st.img.gray?'4 gris':'64 couleurs'}${st.img.dither?', tramage':''}, assombrie ${st.img.dark} %`:st.bg==='black'?'noir':'blanc'}`,
+    `Heure       : ${st.h24?'24 h':'12 h'}${lay.id==='grillejauges'?`, taille ${['normale','grande','très grande'][st.timeSize||0]}`:''}`,
     ``,
     ...lay.slots.map((s,i)=>`Données ${i+1}   : ${(F[sel[i]]||F.none).l}  [${s.pos}]`)
   ];
   return lines.join('\n');
 }
-function update(){ document.getElementById('recap').textContent=recapText(); render(); }
+function update(){ document.getElementById('recap').textContent=recapText(); render(); refreshCompile(); }
 
 document.getElementById('copy').onclick=async()=>{
   const t=document.getElementById('toast');
@@ -396,9 +638,11 @@ document.getElementById('copy').onclick=async()=>{
   catch(e){ const r=document.createRange(); r.selectNodeContents(document.getElementById('recap')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); t.textContent='Copie bloquée : le texte est sélectionné, fais Ctrl+C.'; }
   setTimeout(()=>t.textContent='',3500);
 };
-document.getElementById('reset').onclick=()=>{ st=defaults(); save(); buildControls(); update(); };
+document.getElementById('reset').onclick=()=>{ st=defaults(); srcImage=null; save(); buildControls(); update(); };
 
+initImageInputs();
 buildControls(); update();
+initAtelier();
 setInterval(render, 15000);
 </script>
 

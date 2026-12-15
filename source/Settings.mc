@@ -39,8 +39,9 @@ module Fields {
     ];
     const ARC_SLOTS = [0, 1, 7];
 
-    const ACCENT_NAMES = ["Orange", "Ambre", "Jaune", "Vert", "Menthe", "Bleu", "Violet", "Framboise", "Blanc"];
-    const ACCENT_COLORS = [0xFF5500, 0xFFAA00, 0xFFFF00, 0x55FF00, 0x00FFAA, 0x00AAFF, 0xAA55FF, 0xFF0055, 0xFFFFFF];
+    // ordre figé : l'index est enregistré dans les propriétés accent et gauge (Indigo et Rouge ajoutés à la fin)
+    const ACCENT_NAMES = ["Orange", "Ambre", "Jaune", "Vert", "Menthe", "Bleu", "Violet", "Framboise", "Blanc", "Indigo", "Rouge"];
+    const ACCENT_COLORS = [0xFF5500, 0xFFAA00, 0xFFFF00, 0x55FF00, 0x00FFAA, 0x00AAFF, 0xAA55FF, 0xFF0055, 0xFFFFFF, 0x5555FF, 0xFF0000];
 
     function getNum(key, def) {
         var v = Application.Properties.getValue(key);
@@ -81,6 +82,20 @@ module Fields {
     function background() {
         var i = getNum("background", 0);
         return (i >= 0 && i < BACKGROUND_NAMES.size()) ? i : 0;
+    }
+
+    // applique une fois les réglages compilés depuis le configurateur (source/Atelier.mc) ;
+    // les modifications faites ensuite sur la montre sont conservées
+    function applyAtelier() as Boolean {
+        if (Atelier.STAMP.equals("")) { return false; }
+        var done = Application.Storage.getValue("atelier");
+        if (done != null && Atelier.STAMP.equals(done)) { return false; }
+        var keys = Atelier.VALUES.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            Application.Properties.setValue(keys[i] as String, Atelier.VALUES[keys[i]] as Application.PropertyValueType);
+        }
+        Application.Storage.setValue("atelier", Atelier.STAMP);
+        return true;
     }
 
     function seasonOn() {

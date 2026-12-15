@@ -176,3 +176,16 @@ function testImageDeFond(logger as Test.Logger) as Boolean {
     Test.assertEqual(img.getHeight(), 260);
     return true;
 }
+
+// ---------- réglages du configurateur (source/Atelier.mc) : clés connues, appliqués une seule fois ----------
+(:test)
+function testReglagesAtelier(logger as Test.Logger) as Boolean {
+    var keys = Atelier.VALUES.keys();
+    for (var i = 0; i < keys.size(); i++) {
+        Test.assertMessage(Application.Properties.getValue(keys[i] as String) != null, "réglage inconnu : " + keys[i]);
+    }
+    Fields.applyAtelier();
+    Test.assertMessage(!Fields.applyAtelier(), "les réglages ne doivent s'appliquer qu'une fois");
+    logger.debug("Atelier : " + keys.size() + " réglage(s), estampille « " + Atelier.STAMP + " »");
+    return true;
+}

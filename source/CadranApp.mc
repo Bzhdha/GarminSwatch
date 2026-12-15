@@ -7,6 +7,10 @@ class CadranApp extends Application.AppBase {
         AppBase.initialize();
     }
 
+    function onStart(state) {
+        Fields.applyAtelier();
+    }
+
     function getInitialView() {
         return [ new CadranView() ];
     }

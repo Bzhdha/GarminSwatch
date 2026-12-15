@@ -10,7 +10,7 @@ DEV_KEY="${DEV_KEY:-developer_key.der}"
 if [ -z "${SDK_BIN:-}" ]; then
   SDK_BIN=$(find "$HOME/.Garmin/ConnectIQ/Sdks" -maxdepth 3 -name monkeyc -type f 2>/dev/null | sort -V | tail -1 | xargs -r dirname)
 fi
-[ -x "$SDK_BIN/monkeyc" ] || { echo "SDK Connect IQ introuvable (voir README, Prérequis)." >&2; exit 1; }
+[ -x "$SDK_BIN/monkeyc" ] || { echo "SDK Connect IQ introuvable (voir README, Requirements / Prérequis)." >&2; exit 1; }
 
 if [ ! -f "$DEV_KEY" ]; then
   echo "Clé de signature absente : création de $DEV_KEY"

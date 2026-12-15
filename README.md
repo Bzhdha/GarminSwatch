@@ -1,287 +1,289 @@
 # Grille Jauges Saison
 
-*[English version](README.en.md)*
+*[Version française](README.fr.md)*
 
-Cadran Connect IQ pour **Garmin Forerunner 255 Music** (et Forerunner 255), réglable directement sur la montre :
-7 écrans, 38 données au choix, couleurs d'accent et de jauges, petit symbole de saison, prévision barométrique.
+Connect IQ watch face for the **Garmin Forerunner 255 Music** (and Forerunner 255), configurable directly on the watch:
+7 screens, 38 selectable data fields, accent and gauge colours, a small seasonal symbol, and a barometric forecast.
 
-Le dépôt contient aussi un **configurateur** web (`configurateur/index.html`) : aperçu des réglages, conversion d'une image en fond de cadran et, lancé par `scripts/atelier.py`, recompilation du cadran avec ces réglages.
+The repository also includes a web **configurator** (`configurateur/index.html`): settings preview, turning an image into a watch face background and, when started through `scripts/atelier.py`, rebuilding the watch face with those settings.
 
-> Ce dépôt contenait auparavant le cadran « Swatch ». Son code reste disponible dans l'historique Git (commit `e7ae25a` et antérieurs).
+> This repository previously held the "Swatch" watch face. Its code is still available in the Git history (commit `e7ae25a` and earlier).
 
----
-
-## Ce que fait le cadran
-
-### Écrans
-
-| Écran | Emplacements réglables |
-|---|---|
-| **Grille + jauges** (par défaut) | arc gauche, arc droit, au-dessus de l'heure, 4 cases |
-| Essentiel | haut, bas gauche, bas droite |
-| Jauges | arc gauche, arc droit, haut, bas |
-| Grille | 4 cases |
-| Épuré | bas |
-| Analogique | haut, gauche, droite, bas |
-| Analog. jauge | arc bas, haut, bas |
-
-Tous les écrans affichent en haut une **icône de batterie à 4 segments** (un segment par tranche de 25 %, rouge sous 15 %).
-
-Les emplacements sont partagés entre écrans : la donnée choisie pour « bas gauche » de Grille + jauges est aussi le « bas » de Jauges et d'Épuré.
-
-### Données disponibles
-
-| Catégorie | Données |
-|---|---|
-| Santé | Body Battery, fréquence cardiaque, stress, oxymètre (SpO₂), respiration, score de sommeil |
-| Activité du jour | pas, calories, minutes intensives, étages montés / descendus, distance, dénivelé + / −, barre d'inactivité |
-| Entraînement | temps de récupération, VO2 max, statut d'entraînement (abrégé : PIC, PROD, MAIN, RÉCU, NPRO, DÉSE, SURM, TENS), prédictions 5 km / 10 km / semi / marathon, distance course et vélo de la semaine |
-| Environnement | météo actuelle, météo de demain, mini / maxi du jour, lever / coucher du soleil, altitude, pression au niveau de la mer, tendance de pression sur 3 h, **prévision barométrique** |
-| Divers | date, notifications, prochain événement d'agenda, mode nuit, batterie de la montre |
-
-Les arcs n'acceptent que les données exprimables en pourcentage : Body Battery, pas (objectif), stress, batterie, minutes intensives (objectif hebdo), étages (objectif), oxymètre, score de sommeil, barre d'inactivité.
-
-### Prévision barométrique
-
-Méthode **Zambretti** : tendance de pression sur 3 h (corrigée du dénivelé, ≈ 0,12 hPa par mètre), pression au niveau de la mer et saison donnent un pronostic court : Beau, Nuageux, Variable, Mieux, Se gâte, Averses, Pluie, Tempête.
-
-- Affiche `--` pendant une activité chronométrée, avec moins de 2 h d'historique, ou si le dénivelé dépasse 150 m sur 3 h.
-- **Alerte orage** : le texte passe en rouge si la pression chute de plus de 4 hPa en 3 h.
-- Indication locale à environ 12 h, utile sans téléphone ; elle ne remplace pas une vraie prévision météo.
-
-### Symbole de saison
-
-Fond noir uni (couleurs plus franches) avec un petit dessin en bas, choisi selon la date :
-
-| Période | Symbole |
-|---|---|
-| 1ᵉʳ décembre – 6 janvier | sapin de Noël |
-| 7 janvier – 19 mars | skieur |
-| 20 mars – 20 juin | bouquet de fleurs |
-| 21 juin – 22 septembre | soleil |
-| 23 septembre – 30 novembre | arbre qui perd ses feuilles |
-
-Désactivable dans les réglages. Non dessiné sur l'écran Analog. jauge (la jauge occupe le bas).
-
-### Réglages sur la montre
-
-Maintenir **HAUT (MENU)** › **Cadran de montre** › **Grille Jauges Saison** › **Personnaliser** :
-
-- **Écran** : choix parmi les 7 mises en page (le menu se reconstruit avec les emplacements de l'écran choisi) ;
-- un réglage par **emplacement** ;
-- **Taille de l'heure** (écran *Grille + jauges* seulement) : Normale, Grande ou Très grande ;
-- **Couleur d'accent** (libellés, centre des aiguilles) et **Couleur des jauges** (arcs, batterie) : 11 couleurs de la palette de l'écran MIP ;
-- **Fond** : Noir ou Image (l'image `resources/drawables/fond.png` intégrée au cadran, voir « Image de fond ») ;
-- **Symbole de saison** : activé / désactivé ;
-- **Diagnostic** : liste toutes les données que la montre expose aux cadrans, avec leur valeur du moment.
-
-Les réglages sont enregistrés sur la montre. Un cadran installé à la main (hors Connect IQ Store) ne peut pas être réglé depuis l'application Garmin Connect.
+The watch face itself is in French (data labels, settings menus).
 
 ---
 
-## Utiliser le cadran pour soi
+## Features
 
-Aucune clé ni autorisation Garmin n'est nécessaire : un cadran installé à la main est signé avec une clé RSA que chacun génère sur sa machine. Selon le besoin :
+### Screens
 
-| Je veux… | Il me faut | Comment |
+| Screen | Configurable slots |
+|---|---|
+| **Grille + jauges** (grid + gauges, default) | left arc, right arc, above the time, 4 cells |
+| Essentiel (essential) | top, bottom left, bottom right |
+| Jauges (gauges) | left arc, right arc, top, bottom |
+| Grille (grid) | 4 cells |
+| Épuré (minimal) | bottom |
+| Analogique (analog) | top, left, right, bottom |
+| Analog. jauge (analog + gauge) | bottom arc, top, bottom |
+
+Every screen shows a **4-segment battery icon** at the top (one segment per 25 %, red below 15 %).
+
+Slots are shared between screens: the field chosen for "bottom left" on Grille + jauges is also the "bottom" field on Jauges and Épuré.
+
+### Available data
+
+| Category | Fields |
+|---|---|
+| Health | Body Battery, heart rate, stress, pulse ox (SpO₂), respiration, sleep score |
+| Today's activity | steps, calories, intensity minutes, floors climbed / descended, distance, ascent / descent, move bar |
+| Training | recovery time, VO2 max, training status, 5 km / 10 km / half / marathon race predictions, weekly run and bike distance |
+| Environment | current weather, tomorrow's weather, today's high / low, sunrise / sunset, altitude, sea-level pressure, 3-hour pressure trend, **barometric forecast** |
+| Other | date, notifications, next calendar event, sleep mode, watch battery |
+
+Arcs only accept fields that can be shown as a percentage: Body Battery, steps (goal), stress, battery, intensity minutes (weekly goal), floors (goal), pulse ox, sleep score, move bar.
+
+### Barometric forecast
+
+**Zambretti** method: the 3-hour pressure trend (corrected for elevation change, about 0.12 hPa per metre), the sea-level pressure and the season give a short outlook: Beau (fair), Nuageux (cloudy), Variable (changeable), Mieux (improving), Se gâte (worsening), Averses (showers), Pluie (rain), Tempête (stormy).
+
+- Shows `--` during a timed activity, with less than 2 hours of history, or when elevation changed by more than 150 m over 3 hours.
+- **Storm alert**: the text turns red when pressure drops by more than 4 hPa in 3 hours.
+- A local outlook for roughly the next 12 hours, useful without a phone; it is not a substitute for a real weather forecast.
+
+### Seasonal symbol
+
+Plain black background (stronger colours) with a small drawing at the bottom, chosen by date:
+
+| Period | Symbol |
+|---|---|
+| 1 December – 6 January | Christmas tree |
+| 7 January – 19 March | skier |
+| 20 March – 20 June | bunch of flowers |
+| 21 June – 22 September | sun |
+| 23 September – 30 November | tree losing its leaves |
+
+Can be turned off in the settings. Not drawn on the Analog. jauge screen (the gauge uses the bottom of the screen).
+
+### Settings on the watch
+
+Hold **UP (MENU)** › **Watch Face** › **Grille Jauges Saison** › **Customize**:
+
+- **Écran** (screen): choose one of the 7 layouts (the menu is rebuilt with the slots of the chosen screen);
+- one entry per **slot**;
+- **Taille de l'heure** (time size, *Grille + jauges* screen only): Normale, Grande or Très grande;
+- **Couleur d'accent** (accent colour: labels, centre of the hands) and **Couleur des jauges** (gauge colour: arcs, battery): 11 colours from the MIP display palette;
+- **Fond** (background): Noir (black) or Image (the `resources/drawables/fond.png` image built into the watch face, see "Background image");
+- **Symbole de saison** (seasonal symbol): on / off;
+- **Diagnostic**: lists every data source the watch exposes to watch faces, with its current value.
+
+Settings are stored on the watch. A sideloaded watch face (not from the Connect IQ Store) cannot be configured from the Garmin Connect app.
+
+---
+
+## Using the watch face yourself
+
+No Garmin key or authorisation is needed: a sideloaded watch face is signed with an RSA key that anyone generates on their own machine. Depending on what you want:
+
+| I want to… | I need | How |
 |---|---|---|
-| **installer le cadran tel quel** | rien | télécharger le `.prg` de sa montre dans les [releases](https://github.com/Bzhdha/GarminSwatch/releases), le copier dans `GARMIN/Apps`, débrancher la montre |
-| **essayer des réglages, convertir une image** | un navigateur | ouvrir `configurateur/index.html` |
-| **mon propre fond, mes réglages, recompiler** | Linux, un compte Garmin gratuit | `scripts/installer-prerequis.sh`, puis `scripts/atelier.py` |
-| **compiler avec la CI de mon fork** | secrets GitHub dans le fork | voir « Intégration continue » |
+| **install the watch face as is** | nothing | download your watch's `.prg` from the [releases](https://github.com/Bzhdha/GarminSwatch/releases), copy it to `GARMIN/Apps`, unplug the watch |
+| **try settings, convert an image** | a browser | open `configurateur/index.html` |
+| **my own background, my settings, rebuild** | Linux, a free Garmin account | `scripts/installer-prerequis.sh`, then `scripts/atelier.py` |
+| **build with my fork's CI** | GitHub secrets in the fork | see "Continuous integration" |
 
-Pour recompiler :
+To rebuild:
 
-- **La clé de signature** `developer_key.der` est créée automatiquement par `scripts/build.sh` (et donc par l'atelier) au premier lancement. Elle n'est enregistrée nulle part chez Garmin.
-- **Garder la même clé** pour toutes ses versions : la montre reconnaît alors la mise à jour et garde ses réglages. La sauvegarder, ne jamais la publier.
-- **Le compte Garmin** sert seulement à télécharger les définitions des montres dans le SDK Manager ; le SDK lui-même se télécharge sans compte.
-- **Fork avec CI** : définir `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_AGREEMENT_HASH` et `GARMIN_DEVELOPER_KEY` (sa propre clé, en base64). Sans `GARMIN_DEVELOPER_KEY`, chaque compilation est signée avec une clé temporaire différente : à éviter pour un cadran qu'on met à jour.
-- **Publication sur le Connect IQ Store** : il faut un compte développeur Garmin et un nouvel identifiant d'application (`id` dans `manifest.xml`) ; celui-ci appartient à ce cadran. Inutile pour une installation à la main.
+- **The signing key** `developer_key.der` is created automatically by `scripts/build.sh` (and so by the atelier) on first run. It is not registered anywhere at Garmin.
+- **Keep the same key** for all your versions: the watch then recognises the update and keeps its settings. Back it up, never publish it.
+- **The Garmin account** is only used to download the watch definitions in the SDK Manager; the SDK itself downloads without an account.
+- **Fork with CI**: set `GARMIN_USERNAME`, `GARMIN_PASSWORD`, `GARMIN_AGREEMENT_HASH` and `GARMIN_DEVELOPER_KEY` (your own key, base64-encoded). Without `GARMIN_DEVELOPER_KEY`, each build is signed with a different temporary key: avoid this for a watch face you update.
+- **Publishing on the Connect IQ Store**: requires a Garmin developer account and a new application id (`id` in `manifest.xml`); this one belongs to this watch face. Not needed for sideloading.
 
 ---
 
-## Prérequis
+## Requirements
 
-Ubuntu 24.04 ou plus récent. Un script installe et vérifie tout ; il ne demande `sudo` que s'il manque des paquets :
+Ubuntu 24.04 or later. One script installs and checks everything; it only asks for `sudo` when packages are missing:
 
 ```bash
 scripts/installer-prerequis.sh
 ```
 
-| Élément | Rôle | Obtention par le script |
+| Item | Purpose | How the script gets it |
 |---|---|---|
-| Java 17 ou plus | compilateur `monkeyc` | paquet `openjdk-21-jre-headless` s'il n'y a pas de Java |
-| `openssl`, `curl`, `unzip`, `python3` | clé de signature, téléchargements | paquets |
-| WebKitGTK 4.1, libsoup 3, libsecret, libusb | SDK Manager et simulateur | paquets |
-| gvfs MTP (`gio`) | copie sur la montre | paquets `gvfs-backends`, `libmtp-runtime` |
-| SDK Connect IQ (le plus récent, 9.3.1 testé) | compilateur, simulateur | téléchargé depuis la liste publique de Garmin, **sans compte** |
-| Définitions `fr255`, `fr255m` et leurs polices | écran, polices et API de chaque montre | le script ouvre le **SDK Manager** ([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)) : se connecter avec un **compte Garmin** gratuit, onglet **Devices** |
-| Pillow (facultatif) | `scripts/convertir-fond.py` | `sudo apt install python3-pil` |
+| Java 17 or later | `monkeyc` compiler | `openjdk-21-jre-headless` package if no Java is installed |
+| `openssl`, `curl`, `unzip`, `python3` | signing key, downloads | packages |
+| WebKitGTK 4.1, libsoup 3, libsecret, libusb | SDK Manager and simulator | packages |
+| gvfs MTP (`gio`) | copying to the watch | `gvfs-backends`, `libmtp-runtime` packages |
+| Connect IQ SDK (latest, 9.3.1 tested) | compiler, simulator | downloaded from Garmin's public list, **no account** |
+| `fr255`, `fr255m` definitions and their fonts | screen, fonts and API of each watch | the script opens the **SDK Manager** ([developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/)): sign in with a free **Garmin account**, **Devices** tab |
+| Pillow (optional) | `scripts/convertir-fond.py` | `sudo apt install python3-pil` |
 
-Le simulateur du SDK 9.3.1 démarre directement sur Ubuntu 24.04 et 26.04 ; celui du 9.3.0 exigeait `libwebkit2gtk-4.0`, absente de ces versions.
+The SDK 9.3.1 simulator starts directly on Ubuntu 24.04 and 26.04; the 9.3.0 one required `libwebkit2gtk-4.0`, which these versions no longer ship.
 
-La clé de signature est créée par `scripts/build.sh` au premier lancement (voir « Utiliser le cadran pour soi »). `developer_key.der` est **privé** et exclu du dépôt (`.gitignore`).
+The signing key is created by `scripts/build.sh` on first run (see "Using the watch face yourself"). `developer_key.der` is **private** and excluded from the repository (`.gitignore`).
 
 ---
 
-## Compiler et installer
+## Build and install
 
 ```bash
-scripts/build.sh            # compile pour fr255m → bin/GrilleJauges-fr255m.prg
-scripts/build.sh fr255      # variante Forerunner 255 (sans Music)
-scripts/install.sh          # copie sur la montre branchée en USB
+scripts/build.sh            # builds for fr255m → bin/GrilleJauges-fr255m.prg
+scripts/build.sh fr255      # Forerunner 255 (non-Music) variant
+scripts/install.sh          # copies to the watch connected over USB
 ```
 
-Puis **débrancher la montre** : elle installe le cadran à la sortie du mode USB. Le choisir ensuite dans **Cadran de montre**.
+Then **unplug the watch**: it installs the watch face when it leaves USB mode. Select it under **Watch Face**.
 
-Équivalent sans les scripts :
+Without the scripts:
 
 ```bash
 monkeyc -d fr255m -f monkey.jungle -y developer_key.der -o bin/GrilleJauges-fr255m.prg
 gio copy bin/GrilleJauges-fr255m.prg "/run/user/$(id -u)/gvfs/mtp:host=091e_<id>/Internal Storage/GARMIN/Apps/GrilleJauges.prg"
 ```
 
-**Désinstaller** : supprimer `GARMIN/Apps/GrilleJauges.prg` montre branchée, ou retirer le cadran depuis le menu **Cadran de montre**.
+**Uninstall**: delete `GARMIN/Apps/GrilleJauges.prg` with the watch connected, or remove the face from the **Watch Face** menu.
 
-**En cas de plantage** (écran « IQ! » sur la montre) : le journal est dans `GARMIN/Apps/LOGS/` (`CIQ_LOG.YML` / `.BAK`).
+**If it crashes** ("IQ!" screen on the watch): the log is in `GARMIN/Apps/LOGS/` (`CIQ_LOG.YML` / `.BAK`).
 
-Les fichiers `.prg` déjà compilés sont joints à chaque [release GitHub](../../releases).
+Prebuilt `.prg` files are attached to each [GitHub release](../../releases).
 
 ---
 
-## Configurateur web
+## Web configurator
 
-Deux façons de l'ouvrir :
+Two ways to open it:
 
-| | Commande | Possibilités |
+| | Command | What it can do |
 |---|---|---|
-| **Aperçu seul** | ouvrir `configurateur/index.html` dans un navigateur | réglages, aperçu, conversion d'image, récapitulatif |
-| **Atelier** | `scripts/atelier.py`, puis http://127.0.0.1:8255/ | tout l'aperçu, plus **Recompiler avec ces réglages**, installation sur la montre et ouverture dans le simulateur |
+| **Preview only** | open `configurateur/index.html` in a browser | settings, preview, image conversion, summary |
+| **Atelier** (workshop) | `scripts/atelier.py`, then http://127.0.0.1:8255/ | the whole preview, plus **Recompiler avec ces réglages** (rebuild with these settings), install to the watch and open in the simulator |
 
-- aperçu rond 260×260 px à l'heure courante ;
-- les 7 écrans, les données par emplacement, la couleur d'accent, fond noir / blanc / saisonnier / image, 12 h / 24 h ;
-- conversion d'une image en fond de cadran (voir ci-dessous) ;
-- récapitulatif à copier.
+- round 260×260 px preview showing the current time;
+- the 7 screens, data per slot, accent colour, black / white / seasonal / image background, 12 h / 24 h;
+- converting an image into a watch face background (see below);
+- a summary to copy.
 
-Ouvert seul, c'est un outil de **prévisualisation** : il ne modifie pas la montre. Ses polices et ses valeurs sont des exemples, le rendu réel peut différer légèrement. Il propose les 38 données du cadran, avec les mêmes libellés que sur la montre.
+Opened on its own, it is a **preview** tool: it does not change the watch. Fonts and values are examples, so the real rendering may differ slightly. It offers all 38 of the watch face's fields, with the same labels as on the watch. The page is in French.
 
-### Recompiler depuis l'atelier
+### Rebuilding from the atelier
 
-`scripts/atelier.py` sert le configurateur et compile à la demande (Python 3, bibliothèque standard, n'écoute que sur 127.0.0.1). Une fois les réglages satisfaisants, la section **Compiler le cadran** :
+`scripts/atelier.py` serves the configurator and builds on request (Python 3, standard library, listens on 127.0.0.1 only). Once the settings look right, the **Compiler le cadran** (build the watch face) section:
 
-1. traduit l'aperçu en réglages de la montre : écran, donnée de chaque emplacement, couleur d'accent (reprise pour les jauges), taille de l'heure, fond (noir, saison, image) ;
-2. si une image a été choisie, écrit `resources/drawables/fond.png` (l'ancienne est gardée dans `bin/fond-precedent.png`) ;
-3. génère `source/Atelier.mc`, qui contient ces réglages et une estampille ;
-4. lance `scripts/build.sh` pour les montres cochées, affiche le journal et propose les `.prg` ;
-5. propose **Installer sur la montre** (`scripts/install.sh`, montre branchée en USB) et, si le simulateur Connect IQ démarre sur la machine (SDK 9.3.1 et plus), **Simulateur**.
+1. turns the preview into watch settings: screen, field for each slot, accent colour (also used for gauges), time size, background (black, season, image);
+2. if an image was chosen, writes `resources/drawables/fond.png` (the previous one is kept in `bin/fond-precedent.png`);
+3. generates `source/Atelier.mc`, holding these settings and a stamp;
+4. runs `scripts/build.sh` for the ticked watches, shows the log and offers the `.prg` files;
+5. offers **Installer sur la montre** (install to the watch, `scripts/install.sh`, watch connected over USB) and, if the Connect IQ simulator starts on the machine (SDK 9.3.1 or later), **Simulateur**.
 
-Une montre **garde ses réglages** quand on réinstalle un cadran : de nouvelles valeurs par défaut ne suffiraient pas. Au démarrage, le cadran compare donc l'estampille d'`Atelier.mc` à celle qu'il a mémorisée et applique les réglages **une seule fois**. On peut ensuite les modifier sur la montre comme d'habitude.
+A watch **keeps its settings** when a watch face is reinstalled, so new default values would not be enough. On start-up the watch face compares the stamp in `Atelier.mc` with the one it stored and applies the settings **only once**. They can then be changed on the watch as usual.
 
-Ce que la montre ne reprend pas : le fond blanc (elle affiche du noir), un thème de saison forcé (elle suit la date), le format 12 h / 24 h (réglage système). La page le signale avant la compilation.
+Not carried over to the watch: the white background (it shows black), a forced season theme (it follows the date), 12 h / 24 h (system setting). The page says so before building.
 
-`source/Atelier.mc` et `fond.png` sont des fichiers du dépôt : `git status` montre les changements faits par l'atelier ; les committer pour les garder, `git checkout -- source/Atelier.mc resources/drawables/fond.png` pour revenir en arrière.
+`source/Atelier.mc` and `fond.png` are repository files: `git status` shows what the atelier changed; commit them to keep them, or `git checkout -- source/Atelier.mc resources/drawables/fond.png` to go back.
 
-### Image de fond
+### Background image
 
-L'écran MIP du Forerunner 255 n'affiche que **64 couleurs** (chaque canal rouge, vert, bleu vaut 00, 55, AA ou FF), dont **4 gris**. Une photo doit donc être convertie avant de servir de fond.
+The Forerunner 255 MIP display shows only **64 colours** (each red, green, blue channel is 00, 55, AA or FF), including **4 greys**. A photo must therefore be converted before it can be used as a background.
 
-Garmin ne permet pas d'envoyer une image à un cadran installé à la main : l'image est **intégrée au cadran à la compilation**. Le cadran en fournit une par défaut (ciel de nuit).
+Garmin does not let you send an image to a sideloaded watch face: the image is **built into the watch face at compile time**. A default one (night sky) is provided.
 
-1. Dans le configurateur, **Fond › Image**, puis **Choisir une image…**.
-2. Régler la conversion ; l'aperçu montre le résultat exact, pixel pour pixel :
-   - **64 couleurs** ou **4 niveaux de gris** ;
-   - **Tramage** (Floyd-Steinberg) : simule les teintes intermédiaires par un motif de points ; sans tramage, aplats ;
-   - **Assombrir** (0 à 80 %) : garde l'heure et les données, écrites en blanc, lisibles ;
-   - **Zoom** et **cadrage** horizontal / vertical : l'image est recadrée en carré 260×260.
-3. Dans l'atelier : **Recompiler avec ces réglages**, puis **Installer sur la montre** ; c'est tout.
-   Sans l'atelier : **Télécharger fond.png**, le placer dans `resources/drawables/fond.png`, recompiler (`scripts/build.sh`), installer (`scripts/install.sh`), puis sur la montre **Personnaliser › Fond › Image**.
+1. In the configurator, **Fond › Image** (background › image), then **Choisir une image…** (choose an image).
+2. Adjust the conversion; the preview shows the exact result, pixel for pixel:
+   - **64 couleurs** (64 colours) or **4 niveaux de gris** (4 greys);
+   - **Tramage** (Floyd-Steinberg dithering): simulates in-between shades with a dot pattern; without it, flat areas;
+   - **Assombrir** (darken, 0 to 80 %): keeps the time and fields, drawn in white, readable;
+   - **Zoom** and horizontal / vertical **cadrage** (framing): the image is cropped to a 260×260 square.
+3. In the atelier: **Recompiler avec ces réglages**, then **Installer sur la montre**; that's all.
+   Without the atelier: **Télécharger fond.png** (download), put it in `resources/drawables/fond.png`, rebuild (`scripts/build.sh`), install (`scripts/install.sh`), then on the watch **Customize › Fond › Image**.
 
-Sans navigateur, le même calcul en ligne de commande (Pillow requis : `python3-pil`). Le configurateur affiche la commande correspondant à ses réglages :
+Without a browser, the same conversion from the command line (requires Pillow: `python3-pil`). The configurator shows the command matching its settings:
 
 ```bash
-scripts/convertir-fond.py photo.jpg --assombrir 30                   # 64 couleurs, tramage
-scripts/convertir-fond.py photo.jpg --gris --zoom 1.4 --y -0.3       # 4 gris, recadrée
-scripts/convertir-fond.py photo.jpg --sans-tramage -o /tmp/essai.png
+scripts/convertir-fond.py photo.jpg --assombrir 30                   # 64 colours, dithering
+scripts/convertir-fond.py photo.jpg --gris --zoom 1.4 --y -0.3       # 4 greys, reframed
+scripts/convertir-fond.py photo.jpg --sans-tramage -o /tmp/test.png
 ```
 
-Dans le simulateur Connect IQ, le fond se choisit par **File › Edit Persistent Storage › Edit Application.Properties** (`background` : 0 noir, 1 image).
+In the Connect IQ simulator, pick the background with **File › Edit Persistent Storage › Edit Application.Properties** (`background`: 0 black, 1 image).
 
 ---
 
-## Intégration continue
+## Continuous integration
 
-`.github/workflows/build.yml` s'exécute à chaque push et pull request sur `main`, et pour chaque tag `v*` :
+`.github/workflows/build.yml` runs on every push and pull request to `main`, and on every `v*` tag:
 
-| Job | Ce qu'il fait |
+| Job | What it does |
 |---|---|
-| **Compile** (`fr255`, `fr255m`) | compile le cadran et publie les `.prg` en artefacts |
-| **Tests** (`fr255`, `fr255m`) | compile les tests unitaires et les exécute dans le simulateur, sous Xvfb (Ubuntu 24.04) ; les journaux sont publiés en artefacts |
-| **Release** | sur un tag `v*`, seulement si compilation et tests réussissent : crée une release GitHub avec les `.prg` |
+| **Compile** (`fr255`, `fr255m`) | builds the watch face and uploads the `.prg` files as artifacts |
+| **Tests** (`fr255`, `fr255m`) | builds the unit tests and runs them in the simulator under Xvfb (Ubuntu 24.04); logs are uploaded as artifacts |
+| **Release** | on a `v*` tag, only if build and tests succeed: creates a GitHub release with the `.prg` files |
 
-L'installation du SDK, des appareils, de leurs polices et de la clé est commune aux deux jobs : `.github/actions/setup-ciq/action.yml`.
+Installing the SDK, devices, their fonts and the signing key is shared by both jobs: `.github/actions/setup-ciq/action.yml`.
 
-### Tests unitaires
+### Unit tests
 
-Ils sont dans `tests/CadranTests.mc`, annotés `(:test)` : ils ne sont compilés qu'avec `monkeyc --unit-test` et n'alourdissent pas le cadran.
+They live in `tests/CadranTests.mc` and are annotated `(:test)`: they are only compiled with `monkeyc --unit-test` and add nothing to the watch face.
 
-| Test | Vérifie |
+| Test | Checks |
 |---|---|
-| `testCatalogueCoherent` | les tableaux du catalogue (noms, libellés, écrans, emplacements, couleurs, Zambretti) restent alignés |
-| `testFormats` | durées, heures, kilomètres, pourcentages, troncature, bornes |
-| `testAbreviationsEntrainement` | abréviation de chaque statut d'entraînement, en français et en anglais |
-| `testSaisons` | changement de symbole aux dates limites de chaque saison |
-| `testReglagesHorsBornes` | un réglage invalide revient à sa valeur par défaut |
-| `testToutesLesDonnees` | chacune des données du catalogue se lit sans erreur |
-| `testRenduTousLesEcrans` | les 7 écrans se dessinent sans erreur, avec les 3 tailles d'heure et les 2 fonds (noir, image) |
-| `testImageDeFond` | l'image de fond intégrée mesure 260×260 |
-| `testReglagesAtelier` | les réglages d'`Atelier.mc` existent et ne s'appliquent qu'une fois |
+| `testCatalogueCoherent` | catalogue arrays (names, labels, screens, slots, colours, Zambretti) stay aligned |
+| `testFormats` | durations, times, kilometres, percentages, truncation, bounds |
+| `testAbreviationsEntrainement` | abbreviation of each training status, in French and English |
+| `testSaisons` | seasonal symbol changes on each season's boundary dates |
+| `testReglagesHorsBornes` | an invalid setting falls back to its default |
+| `testToutesLesDonnees` | every field in the catalogue reads without error |
+| `testRenduTousLesEcrans` | all 7 screens draw without error, with the 3 time sizes and both backgrounds (black, image) |
+| `testImageDeFond` | the built-in background image is 260×260 |
+| `testReglagesAtelier` | settings in `Atelier.mc` exist and are applied only once |
 
-En local, sur une machine où le simulateur démarre :
+Locally, on a machine where the simulator starts:
 
 ```bash
-scripts/test.sh fr255m      # compile bin/Tests-fr255m.prg, lance le simulateur si besoin, exécute les tests
+scripts/test.sh fr255m      # builds bin/Tests-fr255m.prg, starts the simulator if needed, runs the tests
 ```
 
-Secrets GitHub nécessaires :
+Required GitHub secrets:
 
-| Secret | Contenu |
+| Secret | Content |
 |---|---|
-| `GARMIN_USERNAME`, `GARMIN_PASSWORD` | compte Garmin, pour télécharger les fichiers d'appareil |
-| `GARMIN_AGREEMENT_HASH` | hash d'acceptation de la licence du SDK |
-| `GARMIN_DEVELOPER_KEY` | clé de signature en base64 (`base64 -w0 developer_key.der`) ; à défaut, une clé temporaire est générée |
+| `GARMIN_USERNAME`, `GARMIN_PASSWORD` | Garmin account, to download device files |
+| `GARMIN_AGREEMENT_HASH` | SDK licence agreement hash |
+| `GARMIN_DEVELOPER_KEY` | signing key in base64 (`base64 -w0 developer_key.der`); if missing, a temporary key is generated |
 
 ---
 
-## Structure du projet
+## Project structure
 
 ```
-manifest.xml                    application (watchface), appareils, permissions
-monkey.jungle                   configuration de compilation
+manifest.xml                    application (watch face), devices, permissions
+monkey.jungle                   build configuration
 resources/
-  drawables/                    icône du lanceur
-  properties/properties.xml     réglages par défaut (écran, emplacements, couleurs, saison)
-  strings/strings.xml           nom du cadran
+  drawables/                    launcher icon
+  properties/properties.xml     default settings (screen, slots, colours, season)
+  strings/strings.xml           watch face name
 source/
-  CadranApp.mc                  point d'entrée, menu de réglages
-  CadranView.mc                 dessin des écrans, lecture des données, Zambretti, symboles de saison
-  Settings.mc                   catalogue des données, menus de réglage, écran Diagnostic
-configurateur/index.html        configurateur web autonome
-scripts/build.sh                compilation
-scripts/install.sh              copie sur la montre (MTP)
-scripts/convertir-fond.py       conversion d'une image en fond (palette MIP)
-scripts/atelier.py              serveur local : configurateur + recompilation
-source/Atelier.mc               réglages issus du configurateur (générés par l'atelier)
-scripts/installer-prerequis.sh  installation des prérequis
-scripts/test.sh                 tests unitaires dans le simulateur
-tests/CadranTests.mc            tests unitaires
-.github/actions/setup-ciq/      installation du SDK en CI (action commune)
-.github/workflows/build.yml     intégration continue
+  CadranApp.mc                  entry point, settings menu
+  CadranView.mc                 screen drawing, data reading, Zambretti, seasonal symbols
+  Settings.mc                   data catalogue, settings menus, Diagnostic screen
+configurateur/index.html        standalone web configurator
+scripts/build.sh                build
+scripts/install.sh              copy to the watch (MTP)
+scripts/convertir-fond.py       convert an image into a background (MIP palette)
+scripts/atelier.py              local server: configurator + rebuild
+source/Atelier.mc               settings from the configurator (generated by the atelier)
+scripts/installer-prerequis.sh  requirements setup
+scripts/test.sh                 unit tests in the simulator
+tests/CadranTests.mc            unit tests
+.github/actions/setup-ciq/      SDK setup in CI (shared action)
+.github/workflows/build.yml     continuous integration
 ```
 
-## Limites connues
+## Known limitations
 
-- Certaines données dépendent du firmware et peuvent rester à `--` sur la FR255 : l'écran **Diagnostic** indique ce que la montre fournit réellement.
-- Le **score de sommeil** n'est pas fourni aux cadrans par le Forerunner 255 : la case reste à `--`.
-- Garmin n'expose pas aux cadrans tiers : statut VFC, charge aiguë, conseils d'entraînement, âge physique, seuil lactique.
-- Les tailles des polices « HOT » (écrans Essentiel et Épuré) dépendent de la montre ; l'heure peut frôler les données voisines.
-- Sur un écran MIP, la couleur du fond n'influe pas sensiblement sur l'autonomie.
+- Some fields depend on the firmware and may stay at `--` on the FR255: the **Diagnostic** screen shows what the watch actually provides.
+- The **sleep score** is not provided to watch faces by the Forerunner 255: the field stays at `--`.
+- Garmin does not expose to third-party watch faces: HRV status, acute load, training suggestions, fitness age, lactate threshold.
+- The size of the "HOT" number fonts (Essentiel and Épuré screens) depends on the watch; the time may come close to neighbouring fields.
+- On a MIP display, the background colour has no noticeable effect on battery life.
